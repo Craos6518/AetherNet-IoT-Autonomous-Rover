@@ -17,14 +17,12 @@ plugins {
 
 android {
     namespace = "com.aethernet.aethercontrol" // namespace — como `name` en package.json (`com.aethernet.aethercontrol`)
-    compileSdk {
-        version = release(36) // compileSdk 36 (Android 15) — como `target: es2022` en TS (máximo que compilas)
-    }
+    compileSdk = 34 // compileSdk 34 (Android 14)
 
     defaultConfig {
         applicationId = "com.aethernet.aethercontrol" // appId — como `name` en package.json + `bundleId` en React Native
         minSdk = 24 // minSdk 24 (Android 7.0) — como `browserslist: ["chrome >= 60"]` en React (mínimo soportado)
-        targetSdk = 36 // targetSdk 36 — como `targetSdk` en Android (optimizado para 15)
+        targetSdk = 34 // targetSdk 34
         versionCode = 1 // versionCode 1 — como `versionCode` en React Native (entero para Play Store)
         versionName = "1.0" // versionName "1.0" — como `version: "1.0.0"` en package.json (visible usuario)
 
@@ -33,9 +31,7 @@ android {
 
     buildTypes {
         release {
-            optimization {
-                enable = false // sin minify en release Sprint 1 — como `minify: false` en Vite (para debug, luego true)
-            }
+            isMinifyEnabled = false // sin minify en release Sprint 1 — como `minify: false` en Vite (para debug, luego true)
         }
         debug {
             // Permite BuildConfig.DEBUG para HttpLoggingInterceptor (ServiceLocator.kt:68) — como `process.env.NODE_ENV !== 'production'` en React
