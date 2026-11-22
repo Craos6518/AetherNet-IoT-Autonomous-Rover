@@ -608,3 +608,10 @@ GND ●─┼─● GND HC-06
 
 > **Recomendación campo:** empieza siempre por P1 (EMA) y P2 (RF) — son los únicos que validan KPI y latencia (`docs/prd.md:50`). Con esos dos verdes, el resto es incremental y tu diario tendrá evidencia reproducible desde Sprint 2.
 
+## Validaciones completadas (2026-11-21)
+
+- **P1 EMA Banco — HU-03 RNF-2.1 ✅**: `test-ema-uno.ino` EMA α=0.2 ruido reducción >85% validado Serial Plotter.
+- **P2 RF-Link — DEVOPS-05 RF-2.1/3.1/3.3 ✅**: ESP32 CSN=15 (fix 18) ↔ UNO CSN=10, round-trip `RoverCommand`/`Telemetry`, fail-safe 500ms, latencia <10ms, 30+ paquetes checksum OK.
+- **P3 MEGA Cerrojo — RF-2.2 HU-01 ✅**: Keypad `1234#` → GRANTED, `1235#` → DENIED, LED verde 5s / rojo 1s, UART `ACCESS:`/`SECURITY:` a ESP32.
+- **Backend stack — Sprint 2 ✅**: Docker Compose (PostgreSQL + Mosquitto + FastAPI) levantado, HU-01 HTTP POST `/api/access-events` 201, persistencia `access_events` confirmada.
+

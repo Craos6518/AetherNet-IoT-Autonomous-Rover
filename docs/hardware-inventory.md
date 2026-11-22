@@ -61,3 +61,9 @@ Fuente: `firmware/mega-access/src/config.h` (branch `feature/firmware-mega-laser
 
 - Pines exactos del LED RGB en el MEGA (documentar en el firmware, no aquí).
 - ~~Modelo bombillo Tuya~~ — cancelado 2026-09-01.
+
+## Validaciones completadas (2026-11-21)
+
+- **HU-01 Control de Acceso — END-TO-END ✅**: Keypad `1234#` → MEGA (UART 38400) → ESP32 Gateway (HTTP POST) → FastAPI `/api/access-events` (201) → PostgreSQL `access_events` (persistido). Casos: GRANTED (hash `7c78c98f`), DENIED (hash `7c78c990`), intrusión láser (SECURITY event).
+- **Enlace RF nRF24L01 Sprint 1 — DEVOPS-05 ✅**: ESP32 (CSN=15, corregido de 18) ↔ UNO (CE=4, CSN=10) round-trip con checksum, ACK piggyback, fail-safe <500ms, latencia <10ms KPI. 30+ paquetes validados.
+- **Backend stack**: Docker Compose (PostgreSQL 16 + Mosquitto 2 + FastAPI) operativo en `192.168.1.14:8000` / `1883`.
