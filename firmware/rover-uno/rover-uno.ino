@@ -17,17 +17,16 @@
  *   que hace polling de sensores a 100Hz. Si vienes de Python, es un loop
  *   asyncio que lee sensores, filtra y mueve motores.
  *
- * PINOUT CRÍTICO (conflicto resuelto — ver historia abajo):
- *   L298N: ENA=5, IN1=6, IN2=7, IN3=8, IN4=9, ENB=11 (¡NO 10!)
- *   HC-SR04: TRIG=2, ECHO=3
- *   TCRT5000 (x3): A0 (izq), A1 (centro), A2 (der)
- *   nRF24L01: CE=4, CSN=10, SCK=13, MOSI=11, MISO=12 (SPI hardware UNO)
- *   ¡OJO! ENB 11 comparte MOSI 11 (SPI) — ver nota en §5.2 de firmware/README.md
+ * PINOUT CRÍTICO (verificado HW 2026-09-11 / 2026-10-13):
+ *   L298N: ENA=5, IN1=6, IN2=7, IN3=8, IN4=9, ENB=3 (PWM Timer2)
+ *   HC-SR04: TRIG=2, ECHO=A3 (pin 17, NO D3)
+ *   TCRT5000 (x3): A0=trasero, A1=izq, A2=der
+ *   nRF24L01: CE=4, CSN=10, SCK=13, MOSI=11, MISO=12 (SPI HW)
  *
- * HISTORIA DEL CONFLICTO DE PINES (lección de 2 años Arduino):
- *   Diseño inicial: ENB=10 y CSN=10 → mismo pin, ambos pelean, ninguno funciona.
- *   Revisado: UNO PWM son 3,5,6,9,10,11. Movimos ENB a 11 (también PWM) y dejamos
- *   CSN=10 libre. Siempre hacer matriz de pines antes de cablear — lo aprendí quemando tiempo.
+ * HISTORIA DE PINES:
+ *   v1: ENB=10 chocaba con CSN=10 → movimos ENB a 11 (comparte MOSI)
+ *   v2 (2026-10-13): ENB a 3 (PWM libre), init nRF ANTES que motores → MOSI=11 libre para SPI
+ *   ECHO movido de D3 a A3 (NewPing no bloqueante). Matriz de pines = 0 conflictos.
  * =============================================================================
  */
 
@@ -151,7 +150,7 @@ void setup() {
         // Sigue igual para test sin nRF (como modo offline en web) — no while(1)
         // Útil para probar motores/sensores sin RF conectado
     } else {
-        radio.setPALevel(RF24_PA_HIGH);   // Potencia máx — más alcance, más consumo (como WiFi TX power)
+        radio.setPALevel(RF24_PA_LOW);    // Potencia baja — menos consumo, estable en 3.3V UNO
         radio.setDataRate(RF24_2MBPS);    // 2 Mbps — latencia baja <10ms (PRD KPI), sacrifica alcance
         radio.setChannel(76);             // Canal 76 = 2476 MHz — evita WiFi 1/6/11
         radio.openWritingPipe(gatewayAddress); // Pipe TX hacia gateway (para ACK payload)

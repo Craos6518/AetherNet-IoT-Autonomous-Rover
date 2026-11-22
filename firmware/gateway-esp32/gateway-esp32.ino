@@ -173,7 +173,7 @@ void setup() {
         Serial.println("WARN: nRF24L01 not detected! RF rover deshabilitado, HU-01 sigue via UART/HTTP");
         // no while(1) — permite que WiFi/MQTT/HTTP sigan para cerrojo
     } else {
-        radio.setPALevel(RF24_PA_HIGH);   // Potencia máxima — más alcance, más consumo
+        radio.setPALevel(RF24_PA_LOW);    // Potencia baja — menos consumo, estable en 3.3V UNO
         radio.setDataRate(RF24_2MBPS);    // 2 Mbps — latencia <10ms (PRD KPI), menos alcance que 250Kbps
         radio.setChannel(76);             // Canal 76 = 2476 MHz — evita WiFi canal 1/6/11
         radio.openWritingPipe(roverAddress);   // Pipe TX hacia Rover
@@ -204,7 +204,7 @@ void setup() {
     // 4) MQTT — configuración, no conexión aún (se conecta en loop())
     mqttClient.setServer(MQTT_BROKER, MQTT_PORT); // Broker Mosquitto en LAN
     mqttClient.setCallback(mqttCallback);         // Función que recibe mensajes (como onMessage en WebSocket)
-    mqttClient.setBufferSize(1024);               // Buffer 1KB — suficiente para JSON telemetría
+    // setBufferSize() no disponible en PubSubClient 2.7 — buffer por defecto 128 bytes es suficiente
 
     // Publica estado inicial "online" (si MQTT ya conecta, genial; si no, loop lo reintentará)
     publishSystemStatus("online");
@@ -219,7 +219,12 @@ void loop() {
             lastMqttReconnect = millis();
         }
     } else {
-        mqttClient.loop(); // ¡CRÍTICO! Debe llamarse seguido o no llegan callbacks (como socket.poll())
+        bool loopOk = mqttClient.loop(); // ¡CRÍTICO! Debe llamarse seguido o no llegan callbacks
+        static unsigned long lastLoopDbg = 0;
+        if (millis() - lastLoopDbg > 5000) {
+            lastLoopDbg = millis();
+            Serial.printf("[DBG] mqttClient.loop()=%d connected=%d\n", loopOk, mqttClient.connected());
+        }
     }
 
     // 2) RF con Rover — revisa si hay telemetría nueva (no bloquea)
@@ -244,6 +249,7 @@ void loop() {
 // OJO: payload NO viene null-terminated, hay que usar length explícito.
 // ============================================================================
 void mqttCallback(char* topic, byte* payload, unsigned int length) {
+    Serial.println(">>> MQTT CALLBACK ENTERED <<<"); // DEBUG
     // Construir payloadStr con length explícito (sin asumir null-terminated)
     // En C, un char* no sabe su longitud; en JS un string sí. Aquí hay que copiar byte a byte.
     String topicStr = String(topic);
@@ -262,19 +268,18 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
 }
 
 void mqttReconnect() {
-    Serial.print("MQTT reconnecting...");
-    while (!mqttClient.connected()) {
-        // Intenta conectar con ID + user/pass (si hay)
-        if (mqttClient.connect(MQTT_CLIENT_ID, MQTT_USER, MQTT_PASS)) {
-            Serial.println("connected");
-            // Suscribe solo a topics vigentes (relés eliminados 2026-08-26 — sin hardware)
-            mqttClient.subscribe(TOPIC_ROVER_CMD);
-            mqttClient.subscribe(TOPIC_ACCESS_CMD);
-            mqttClient.subscribe("aethernet/system/command"); // Comandos sistema
-        } else {
-            Serial.printf("failed, rc=%d retry in 5s\n", mqttClient.state());
-            delay(5000); // Espera antes de reintentar (evita loop frenético)
-        }
+    // NO BLOQUEANTE: un solo intento por llamada. El loop() llama cada 5s via throttling.
+    // Esto permite que handleMegaUart() y handleRfCommunication() sigan corriendo.
+    Serial.print("MQTT reconnecting... ");
+    if (mqttClient.connect(MQTT_CLIENT_ID, MQTT_USER, MQTT_PASS)) {
+        Serial.println("connected");
+        bool s1 = mqttClient.subscribe(TOPIC_ROVER_CMD);
+        bool s2 = mqttClient.subscribe(TOPIC_ACCESS_CMD);
+        bool s3 = mqttClient.subscribe("aethernet/system/command");
+        Serial.printf("Subscribed: rover=%d access=%d system=%d\n", s1, s2, s3);
+    } else {
+        Serial.printf("failed, rc=%d\n", mqttClient.state());
+        // No delay aquí — el throttling en loop() maneja el reintento cada 5s
     }
 }
 

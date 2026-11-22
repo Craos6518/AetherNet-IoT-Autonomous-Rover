@@ -28,12 +28,12 @@
 
 // --- Imports de módulos — cada .h es como un import en JS/Python ---
 #include <Arduino.h>          // Core Arduino — Serial, millis, pinMode, etc.
-#include "src/config.h"       // Configuración central: pines + constantes (ver config.h:1)
-#include "src/led.h"          // Módulo LED RGB — máquina de estados no bloqueante
-#include "src/door.h"         // Módulo puerta — servo MG90S + auto-lock 5s
-#include "src/keypad_control.h" // Módulo teclado — buffer 6, validación PIN, hash
-#include "src/laser.h"        // Módulo láser KY-008 — barrera HU-02 no bloqueante
-#include "src/uart_protocol.h" // Módulo UART — protocolo TYPE:JSON\n hacia ESP32
+#include "config.h"       // Configuración central: pines + constantes (ver config.h:1)
+#include "led.h"          // Módulo LED RGB — máquina de estados no bloqueante
+#include "door.h"         // Módulo puerta — servo MG90S + auto-lock 5s
+#include "keypad_control.h" // Módulo teclado — buffer 6, validación PIN, hash
+#include "laser.h"        // Módulo láser KY-008 — barrera HU-02 no bloqueante
+#include "uart_protocol.h" // Módulo UART — protocolo TYPE:JSON\n hacia ESP32
 
 // setup() — Se ejecuta UNA vez al encender (como useEffect(() => {}, []) en React)
 // Aquí inicializamos cada periférico en orden. El orden importa: LED y puerta primero
