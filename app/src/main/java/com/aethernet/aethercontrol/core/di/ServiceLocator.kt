@@ -171,6 +171,8 @@ object ServiceLocator { // object — singleton Kotlin (como `const ServiceLocat
             val mqtt = cachedMqtt ?: MqttManager(requireContext()).also { cachedMqtt = it }
             cachedRepo = AetherRepositoryImpl(cachedApi!!, mqtt)
         }
+        // Auto-reconecta MQTT con nueva URL (TCP -> WS fallback + backoff)
+        mqttManager.reconnect(normalized)
         return normalized
     }
 

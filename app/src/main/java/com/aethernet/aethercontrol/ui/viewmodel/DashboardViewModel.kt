@@ -24,6 +24,7 @@ import com.aethernet.aethercontrol.domain.model.LedColor // LED — como enum en
 import com.aethernet.aethercontrol.domain.model.LedState
 import com.aethernet.aethercontrol.domain.model.LedUiState
 import com.aethernet.aethercontrol.util.Result // Result — como {ok, data, error} en TS
+import kotlin.math.pow // pow — exponenciación para backoff (2^attempt)
 import kotlinx.coroutines.Job // Job — handle de coroutine, como `setInterval` id en JS (para cancel)
 import kotlinx.coroutines.delay // delay — como `await sleep(ms)` en JS
 import kotlinx.coroutines.flow.MutableStateFlow // MutableStateFlow — como `useState` pero reactivo (StateFlow)
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.asStateFlow // expone como read-only — como `.a
 import kotlinx.coroutines.flow.update // update { copy(...) } — como `setState(prev => ({...prev, field: value}))` en React
 import kotlinx.coroutines.isActive // isActive — como `signal.aborted` en AbortController
 import kotlinx.coroutines.launch // launch — como `useEffect(() => { fetch() }, [])` pero con coroutine
+import com.aethernet.aethercontrol.core.di.ServiceLocator // ServiceLocator — DI manual para getCurrentBaseUrl
 
 /**
  * ViewModel — MOV-01 5.2 + MOV-02 + MOV-03 (RF-1.1, RNF-3.1).
@@ -57,6 +59,7 @@ class DashboardViewModel(
     private var mqttAccessJob: Job? = null // colecta access events MQTT push — como `socket.on('access', ...)`
     private var mqttSecurityJob: Job? = null // colecta security events — como `socket.on('security', ...)`
     private var ledExpiryJob: Job? = null // expira LED verde/rojo a OFF — como `setTimeout(() => setLed(OFF), 5000)` en JS
+    private var mqttReconnectJob: Job? = null // reconexión MQTT con backoff — como reconnect logic en MQTT.js
 
     init {
         refreshHealth() // fetch health al crear — como `useEffect(() => refreshHealth(), [])` en React
@@ -223,11 +226,40 @@ class DashboardViewModel(
                 _uiState.update { it.copy(mqttState = st) }
                 // ahorro: si MQTT vivo, para polling; si cae, reanuda polling (fallback HTTP)
                 when (st) {
-                    is MqttConnectionState.Connected -> stopLedPolling() // MQTT vivo → no poll (ahorro batería, menos HTTP)
+                    is MqttConnectionState.Connected -> {
+                        stopLedPolling() // MQTT vivo → no poll (ahorro batería, menos HTTP)
+                        mqttReconnectJob?.cancel() // cancela reconexión si estaba en curso
+                    }
                     is MqttConnectionState.Disconnected,
-                    is MqttConnectionState.Error -> if (autoPollLed) startLedPolling() // MQTT caído → poll HTTP 5s (fallback)
+                    is MqttConnectionState.Error -> {
+                        if (autoPollLed) startLedPolling() // MQTT caído → poll HTTP 5s (fallback)
+                        attemptMqttReconnect() // reconexión explícita con backoff
+                    }
                     else -> {} // Connecting mantiene estado previo (no cambia polling)
                 }
+            }
+        }
+    }
+
+    /** Reintenta conexión MQTT con backoff exponencial (1s, 2s, 4s... max 30s). */
+    private fun attemptMqttReconnect() {
+        mqttReconnectJob?.cancel()
+        mqttReconnectJob = viewModelScope.launch {
+            var attempt = 0
+            while (isActive) {
+                val currentState = repo.mqttConnectionState.value
+                if (currentState is MqttConnectionState.Connected) return@launch // ya reconectado
+                val delayMs = (1000L * (2.0.pow(attempt.toDouble()))).toLong().coerceAtMost(30_000L)
+                delay(delayMs)
+                // Usa ServiceLocator para obtener URL actual y reconectar
+                try {
+                    val url = ServiceLocator.getCurrentBaseUrl()
+                    repo.connectMqtt(url) // MqttManager.connectWithFallback maneja TCP -> WS + backoff interno
+                } catch (_: Exception) {
+                    // ServiceLocator no inicializado (tests), usa default
+                    repo.connectMqtt("http://10.0.2.2:8000/")
+                }
+                attempt++
             }
         }
     }
@@ -263,6 +295,7 @@ class DashboardViewModel(
         mqttAccessJob?.cancel(); mqttAccessJob = null
         mqttSecurityJob?.cancel(); mqttSecurityJob = null
         ledExpiryJob?.cancel(); ledExpiryJob = null
+        mqttReconnectJob?.cancel(); mqttReconnectJob = null
         _uiState.update { it.copy(mqttState = MqttConnectionState.Disconnected) }
     }
 

@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.StateFlow // tipo público StateFlow
 import kotlinx.coroutines.flow.asSharedFlow // expone como read-only (como .asObservable() en RxJS)
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext // withContext(Dispatchers.IO) — como await en worker thread (no bloquea UI)
+import kotlinx.coroutines.delay // delay — suspend no bloqueante (como await sleep en JS)
 import kotlinx.serialization.json.Json // JSON lenient — como JSON.parse con try/catch en JS
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken // token entrega — como ack en MQTT QoS 1
 import org.eclipse.paho.client.mqttv3.MqttCallbackExtended // callback con connectComplete(reconnect, serverURI)
@@ -109,48 +110,68 @@ class MqttManager(private val appContext: Context) {
     }
 
     suspend fun connect(httpBaseUrl: String) = withContext(Dispatchers.IO) { // IO thread — como worker en Node, no bloquea UI
-        if (client?.isConnected == true) return@withContext // ya conectado — no reconecta (como `if (client.connected) return` en JS)
-        _connectionState.value = MqttConnectionState.Connecting // UI muestra "MQTT ○ Conectando..." (DashboardScreen:78)
+        connectWithFallback(httpBaseUrl, useWebSocket = false)
+    }
+
+    /** Conecta con fallback TCP -> WebSocket y reintento con backoff exponencial. */
+    private suspend fun connectWithFallback(httpBaseUrl: String, useWebSocket: Boolean, attempt: Int = 0) {
+        if (client?.isConnected == true) return // ya conectado
+        _connectionState.value = MqttConnectionState.Connecting
+        val maxAttempts = if (useWebSocket) 3 else 6 // más intentos en TCP antes de fallback WS
+        val baseDelayMs = 1000L // 1s base
+        val brokerUri = if (useWebSocket) getBrokerWsFromHttpUrl(httpBaseUrl) else getBrokerHostFromHttpUrl(httpBaseUrl)
+        val id = "aethernet-app-${UUID.randomUUID().toString().take(8)}"
+
+        try { client?.close() } catch (_: Exception) {}
+        client = MqttClient(brokerUri, id, MemoryPersistence()).apply {
+            setCallback(object : MqttCallbackExtended {
+                override fun connectComplete(reconnect: Boolean, serverURI: String?) {
+                    try { topics.forEach { t -> subscribe(t, 0) } } catch (_: Exception) {}
+                    _connectionState.value = MqttConnectionState.Connected(brokerUri)
+                }
+
+                override fun messageArrived(topic: String, message: MqttMessage) {
+                    parse(topic, String(message.payload))
+                }
+
+                override fun connectionLost(cause: Throwable?) {
+                    _connectionState.value = MqttConnectionState.Error(cause?.message ?: "lost")
+                    // No auto-reconecta aquí; DashboardViewModel maneja reconexión explícita con backoff
+                }
+
+                override fun deliveryComplete(token: IMqttDeliveryToken?) {}
+            })
+        }
+        val opts = MqttConnectOptions().apply {
+            isAutomaticReconnect = false // desactivado: reconexión manual con backoff controlado
+            isCleanSession = true
+            connectionTimeout = 10
+            keepAliveInterval = 60 // coincide con firmware ESP32
+        }
         try {
-            val brokerUri = getBrokerHostFromHttpUrl(httpBaseUrl) // deriva tcp://host:1883
-            val id = "aethernet-app-${UUID.randomUUID().toString().take(8)}" // id único 8 chars — gateway usa gateway-esp32 (gateway.ino:41)
-            // Limpia cliente previo si quedó a medias (como `client.end()` en MQTT.js antes de reconnect)
-            try { client?.close() } catch (_: Exception) {}
-            client = MqttClient(brokerUri, id, MemoryPersistence()).apply { // Paho client — como `mqtt.connect(brokerUri, {clientId: id})` en JS
-                setCallback(object : MqttCallbackExtended { // callback — como `client.on('message', ...)` en MQTT.js pero con interfaz
-                    override fun connectComplete(reconnect: Boolean, serverURI: String?) { // al conectar/reconectar — como `client.on('connect', ...)`
-                        try {
-                            topics.forEach { t -> subscribe(t, 0) } // subscribe QoS 0 LAN <50ms prd.md:50 — como `client.subscribe('aethernet/#', {qos:0})`
-                        } catch (_: Exception) {}
-                        _connectionState.value = MqttConnectionState.Connected(brokerUri) // UI "MQTT ● tcp://..." (DashboardScreen:77)
-                    }
-
-                    override fun messageArrived(topic: String, message: MqttMessage) { // mensaje llegó — como `client.on('message', (topic, payload) => ...)`
-                        parse(topic, String(message.payload)) // parse JSON y emit a SharedFlow (ver parse:131)
-                    }
-
-                    override fun connectionLost(cause: Throwable?) { // conexión caída — como `client.on('close', ...)` en MQTT.js
-                        _connectionState.value = MqttConnectionState.Error(cause?.message ?: "lost") // UI "MQTT ✕ lost" — DashboardViewModel volverá a polling 5s
-                    }
-
-                    override fun deliveryComplete(token: IMqttDeliveryToken?) {} // entrega QoS 1/2 completa — no usado (QoS 0)
-                })
-            }
-            val opts = MqttConnectOptions().apply { // opciones — como { clean: true, keepalive: 15, reconnectPeriod: 1000 } en MQTT.js
-                isAutomaticReconnect = true // auto-reconnect — como reconnectPeriod en MQTT.js (MOV-09 pulirá backoff)
-                isCleanSession = true // clean session — como `clean: true` en MQTT.js (no persiste suscripciones)
-                connectionTimeout = 5 // 5s timeout — como `connectTimeout: 5000` en MQTT.js
-                keepAliveInterval = 15 // 15s keepalive — como `keepalive: 15` en MQTT.js (ping cada 15s)
-            }
-            client!!.connect(opts) // bloquea hasta conectar — por eso withContext(Dispatchers.IO) (como `await client.connectAsync()` en MQTT.js)
-            // connectComplete se disparará; por si Paho no invoca extended (bug versiones viejas), forza:
+            client!!.connect(opts)
             if (client?.isConnected == true && _connectionState.value is MqttConnectionState.Connecting) {
                 _connectionState.value = MqttConnectionState.Connected(brokerUri)
                 try { topics.forEach { t -> client?.subscribe(t, 0) } } catch (_: Exception) {}
             }
         } catch (e: Exception) {
-            _connectionState.value = MqttConnectionState.Error(e.message ?: "connect fail") // UI "MQTT ✕ ..." — fallback a HTTP polling 5s
+            if (attempt < maxAttempts - 1) {
+                val delayMs = baseDelayMs * (2L shl attempt).coerceAtMost(30_000L) // backoff 1s, 2s, 4s, 8s... max 30s
+                delay(delayMs)
+                connectWithFallback(httpBaseUrl, useWebSocket, attempt + 1)
+            } else if (!useWebSocket) {
+                // Fallback a WebSocket tras agotar intentos TCP
+                connectWithFallback(httpBaseUrl, useWebSocket = true, attempt = 0)
+            } else {
+                _connectionState.value = MqttConnectionState.Error(e.message ?: "connect fail")
+            }
         }
+    }
+
+    /** Reconexión explícita con backoff — llamada desde DashboardViewModel/ServiceLocator. */
+    suspend fun reconnect(httpBaseUrl: String) = withContext(Dispatchers.IO) {
+        if (client?.isConnected == true) return@withContext // ya conectado
+        connectWithFallback(httpBaseUrl, useWebSocket = false)
     }
 
     private fun parse(topic: String, payload: String) {

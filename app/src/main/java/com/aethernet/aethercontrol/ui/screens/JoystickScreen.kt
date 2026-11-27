@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -138,38 +139,31 @@ fun JoystickScreen(
 
             // Box contenedor 240dp — centra Canvas y maneja pointerInput
             // pointerInput detecta drag dentro del área; calcula delta desde centro, normaliza y llama vm
+            // boxCenter se inicializa via onGloballyPositioned para evitar Offset.Zero en primer drag
             var boxCenter by remember { mutableStateOf(Offset.Zero) }
 
             Box(
                 modifier = Modifier
                     .size(baseRadiusDp * 2)
+                    .onGloballyPositioned { coords ->
+                        // Inicializa center con posición real del Box en pantalla
+                        val center = Offset(coords.size.width / 2f, coords.size.height / 2f)
+                        boxCenter = center
+                    }
                     .pointerInput(Unit) {
                         detectDragGestures(
                             onDragStart = { offset ->
-                                // offset es posición del dedo dentro del Box (0..size). Centro = size/2
-                                // boxCenter se setea en onSizeChanged; por ahora calculamos con size
-                                val center = Offset(size.width / 2f, size.height / 2f)
-                                boxCenter = center
-                                val dx = offset.x - center.x
-                                val dy = offset.y - center.y
-                                // Normaliza en círculo con radio basePx, invertY true (Canvas Y-down → joystick Y-up)
+                                val dx = offset.x - boxCenter.x
+                                val dy = offset.y - boxCenter.y
                                 val (nx, ny) = com.aethernet.aethercontrol.domain.model.JoystickMapper.normalizeInCircle(dx, dy, basePx, invertY = true)
                                 vm.onPositionChanged(nx, ny)
                             },
-                            onDragEnd = {
-                                vm.onReleased()
-                            },
-                            onDragCancel = {
-                                vm.onReleased()
-                            },
+                            onDragEnd = { vm.onReleased() },
+                            onDragCancel = { vm.onReleased() },
                             onDrag = { change, _ ->
                                 change.consume()
-                                val center = boxCenter
-                                // Si aún no hay center (primera vez), usa size/2
-                                val cx = if (center == Offset.Zero) size.width / 2f else center.x
-                                val cy = if (center == Offset.Zero) size.height / 2f else center.y
-                                val dx = change.position.x - cx
-                                val dy = change.position.y - cy
+                                val dx = change.position.x - boxCenter.x
+                                val dy = change.position.y - boxCenter.y
                                 val (nx, ny) = com.aethernet.aethercontrol.domain.model.JoystickMapper.normalizeInCircle(dx, dy, basePx, invertY = true)
                                 vm.onPositionChanged(nx, ny)
                             }

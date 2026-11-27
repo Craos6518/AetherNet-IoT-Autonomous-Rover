@@ -13,6 +13,7 @@ plugins {
     alias(libs.plugins.android.application) // Android Application — como `react-scripts` en React (build APK)
     alias(libs.plugins.kotlin.compose) // Kotlin Compose — como `vite-plugin-react` en Vite (Compose compiler)
     alias(libs.plugins.kotlin.serialization) // Kotlin Serialization — como `babel-plugin` para JSON (genera serializers)
+    alias(libs.plugins.kotlin.android) // Kotlin Android — registra compileDebugKotlin y compila fuentes .kt del module
 }
 
 android {
@@ -45,6 +46,9 @@ android {
     buildFeatures {
         compose = true // Compose — como `jsx: react` en tsconfig.json (habilita @Composable)
         buildConfig = true // BuildConfig — como `process.env` en React (genera BuildConfig.DEBUG)
+    }
+    kotlinOptions {
+        jvmTarget = "11" // iguala target de javac (Java 11) y evita inconsistencia JVM-target con Kotlin
     }
 }
 
