@@ -1,174 +1,335 @@
 package com.aethernet.aethercontrol.ui.screens
 
 // =============================================================================
-// PinScreen.kt — Pantalla PIN Cerrojo | 6º Semestre UTP | MOV-04 HU-01, RF-2.2
-// Autor: Andres Felipe Martinez Henao
-// Experiencia: 2 años HTML/CSS/JS/React (form Grid), 2 años electrónica (keypad 4x4),
-//              2 años Python (validator), 1 año C (PIN buffer)
-// Analogía React: este @Composable es como `function PinScreen({ vm, onBack }) { const {pinInput, isValid, error} = useSelector(vm.pinState); return <div><Dots count={6} filled={pinInput.length} /><Grid rows={rows} /></div> }`
-// en React con JSX — aquí con Compose (declarativo, como React pero para Android).
-// FOSS: Compose Material3 (AndroidX, Apache 2.0) — RNF-3.1.
-// Origen: MOV-04 Plan B — S — HU-01 RF-2.2 — Pantalla dedicada PIN cerrojo (no card embebida en Dashboard).
-// Grid 4x3: 1 2 3 / 4 5 6 / 7 8 9 / * 0 # (# = enviar, * = borrar) — espejo keypad físico MEGA 4x4 keypad_control.cpp:51.
-// Dots 6x CircleShape reflejan pinInput.length sin mostrar PIN claro (seguridad, como password dots en React).
-// Observa PinViewModel.pinState + mqttState para badge "MQTT ●" (ver PinViewModel.kt:32).
-// Navega desde DashboardScreen "Abrir PIN cerrojo" -> NavGraph Dest.Pin (NavGraph.kt:35).
+// PinScreen.kt — "Control de Acceso" (mockup Stitch screen
+// 59b8c7fe0126451c9dc92264a9b1dd6d) + lógica MOV-04 HU-01 RF-2.2 (PinViewModel:
+// sendPin → MQTT aethernet/access/command).
+// Diseño: header/nav compartidos (StitchUi), card puerta grande (CERRADA/
+// ABIERTA según confirmación real), card PIN con cajas estilo OTP (BasicTextField
+// invisible con teclado numérico del sistema → onPinDigit), botón DESBLOQUEAR
+// (sendPin real) y "Historial Reciente" REAL vía GET /api/access-events limit 5.
+// Paleta: stitchColors() — claro/oscuro según el sistema (StitchUi.kt).
+// Keypad 4x4 físico MEGA sigue activo en paralelo (keypad_control.cpp:51).
 // =============================================================================
 
-import androidx.compose.foundation.background // background — como `backgroundColor` en CSS
-import androidx.compose.foundation.layout.Arrangement // gap — como `gap` en CSS Flex
-import androidx.compose.foundation.layout.Box // Box — como `<div>` con `position: relative` en React
-import androidx.compose.foundation.layout.Column // Column — como `<div flexDirection="column">` en React
-import androidx.compose.foundation.layout.Row // Row — como `<div flexDirection="row">` en React
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape // círculo — como `borderRadius: 50%` en CSS
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold // layout base — como `<div class="scaffold">` en MUI
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue // by collectAsStateWithLifecycle — como `const s = useSelector(...)` en React Redux
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp // sp — como `px` pero scaled (accesibilidad)
-import androidx.lifecycle.compose.collectAsStateWithLifecycle // collectAsStateWithLifecycle — como `useSelector` con lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aethernet.aethercontrol.data.mqtt.MqttConnectionState
+import com.aethernet.aethercontrol.data.remote.dto.AccessEventOut
+import com.aethernet.aethercontrol.ui.components.StitchBottomNav
+import com.aethernet.aethercontrol.ui.components.StitchHeader
+import com.aethernet.aethercontrol.ui.components.stitchColors
 import com.aethernet.aethercontrol.ui.viewmodel.PinViewModel
 
 /**
- * MOV-04 Plan B — S — HU-01 RF-2.2 — Pantalla dedicada PIN cerrojo.
- * Grid 4x3: 1 2 3 / 4 5 6 / 7 8 9 / * 0 # (# = enviar, * = borrar) — espejo keypad MEGA.
- * Dots 6x CircleShape reflejan pinInput.length sin mostrar PIN claro (seguridad).
- * Observa PinViewModel.pinState + mqttState para badge "MQTT ●".
- * Navega desde DashboardScreen "Abrir PIN cerrojo" -> NavGraph Dest.Pin.
+ * PinScreen — "Control de Acceso" (mockup Stitch) con ViewModel real.
  */
 @Composable
 fun PinScreen(
-    vm: PinViewModel, // ViewModel PIN — como `pinViewModel` prop en React
-    onBack: () -> Unit // callback volver — como `onBack` prop en React (NavGraph popBackStack)
+    vm: PinViewModel,
+    onBack: () -> Unit,
+    onOpenRover: () -> Unit = {}, // nav "Rover" desde bottom nav
+    onOpenHistorial: () -> Unit = {}, // nav "Historial"
+    onOpenAjustes: () -> Unit = {} // nav "Ajustes"
 ) {
-    val s by vm.pinState.collectAsStateWithLifecycle() // pin state — como `const s = useSelector(vm.pinState)` en React Redux
-    val mqtt by vm.mqttState.collectAsStateWithLifecycle() // mqtt state — como `const mqtt = useSelector(vm.mqttState)` en React
+    val s by vm.pinState.collectAsStateWithLifecycle()
+    val mqtt by vm.mqttState.collectAsStateWithLifecycle()
+    val C = stitchColors() // paleta según tema claro/oscuro (StitchUi)
 
-    Scaffold { innerPadding ->
+    val connected = mqtt is MqttConnectionState.Connected
+    // Puerta ABIERTA solo mientras la confirmación real (push access success) está viva (3s, cooldownJob).
+    val doorOpen = s.lastResultSuccess == true
+
+    Scaffold(
+        containerColor = C.Background,
+        topBar = {
+            // Header fijo compartido (logo + "Acceso" + chip Conectado — MQTT real).
+            StitchHeader(title = "Acceso", connected = connected)
+        },
+        bottomBar = {
+            // Nav inferior compartido 5 pestañas — Acceso activo.
+            StitchBottomNav(
+                current = "acceso",
+                onInicio = onBack,
+                onRover = onOpenRover,
+                onAcceso = {},
+                onHistorial = onOpenHistorial,
+                onAjustes = onOpenAjustes
+            )
+        }
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, // centro — como `alignItems: center` en CSS Flex
-            verticalArrangement = Arrangement.spacedBy(12.dp) // gap 12 — como `gap: 12px` en CSS Flex
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("PIN cerrojo", style = MaterialTheme.typography.titleLarge) // título — como `<h1>PIN cerrojo</h1>` en HTML
-            Text(
-                "Ingresa 4-6 dígitos y presiona # para enviar", // ayuda — como placeholder en React form
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray
-            )
+            // ---- Card estado puerta (mockup: lock grande + título + subtítulo) ----
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(C.CardSurface, RoundedCornerShape(12.dp))
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Lock,
+                    contentDescription = "Estado puerta",
+                    tint = if (doorOpen) C.SecondaryGreen else C.PrimaryBlue,
+                    modifier = Modifier.size(48.dp)
+                )
+                Text(
+                    text = if (doorOpen) "Puerta: ABIERTA" else "Puerta: CERRADA",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = C.OnSurface,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "Sistema de Acceso Seguro",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = C.OnSurfaceVariant
+                )
+            }
 
-            // Dots 6x — sin exponer PIN (seguridad) — como `Array(6).fill(0).map((_, i) => <Dot filled={i < pin.length} />)` en React
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                repeat(6) { i -> // 6 dots — como `Array(6).map` en JS
-                    Box(
+            // ---- Card entrada PIN (mockup: 4 cajas + DESBLOQUEAR) ----
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(C.CardWhite, RoundedCornerShape(12.dp))
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Ingrese PIN de 4 a 6 dígitos",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = C.OnSurface
+                )
+                // Cajas OTP — BasicTextField invisible captura el teclado numérico del
+                // sistema sobre la zona de cajas; cada dígito va al VM (onPinDigit),
+                // backspace del sistema → onPinBackspace.
+                Box {
+                    Row(
+                        modifier = Modifier.align(Alignment.Center),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        // El mockup muestra 4; si el input crece a 5-6 (VM permite hasta 6)
+                        // se dibujan cajas extra para no ocultar dígitos.
+                        repeat(maxOf(4, s.pinInput.length)) { i ->
+                            PinBox(filled = i < s.pinInput.length)
+                        }
+                    }
+                    BasicTextField(
+                        value = s.pinInput,
+                        onValueChange = { raw ->
+                            val digits = raw.filter { it.isDigit() }
+                            when {
+                                digits.length > s.pinInput.length ->
+                                    digits.drop(s.pinInput.length).forEach { vm.onPinDigit(it.toString()) }
+                                digits.length < s.pinInput.length -> vm.onPinBackspace()
+                            }
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        textStyle = TextStyle(color = Color.Transparent),
+                        cursorBrush = SolidColor(Color.Transparent),
+                        modifier = Modifier.fillMaxSize(),
+                        decorationBox = { inner -> inner }
+                    )
+                }
+                Button(
+                    onClick = { vm.sendPin() },
+                    enabled = !s.isLoading && s.pinInput.isNotEmpty(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = C.PrimaryBlue,
+                        contentColor = Color.White
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Lock,
+                        contentDescription = "Desbloquear",
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "DESBLOQUEAR",
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+                // Feedback real (error validación/throttle/MQTT y confirmación push)
+                s.error?.let { err ->
+                    Text(text = err, color = C.ErrorRed, style = MaterialTheme.typography.bodySmall)
+                }
+                s.lastMessage?.let { msg ->
+                    val c = when (s.lastResultSuccess) {
+                        true -> C.SecondaryGreen
+                        false -> C.ErrorRed
+                        null -> C.OnSurfaceVariant
+                    }
+                    Text(text = msg, color = c, style = MaterialTheme.typography.bodySmall)
+                }
+                // Spinner mientras espera confirmación del MEGA (loading real)
+                if (s.isLoading) {
+                    CircularProgressIndicator(
                         modifier = Modifier
-                            .size(16.dp) // 16dp círculo — como `width: 16px; height: 16px` en CSS
-                            .clip(CircleShape) // círculo — como `borderRadius: 50%` en CSS
-                            .background(if (i < s.pinInput.length) Color.Black else Color.LightGray) // lleno si i < len — como `filled ? 'black' : 'lightgray'` en React style
+                            .fillMaxWidth()
+                            .height(4.dp),
+                        color = C.PrimaryBlue
                     )
                 }
             }
 
+            // ---- Divider (mockup h-px outline-variant/30) ----
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(C.OutlineVariant.copy(alpha = 0.3f))
+            )
+
+            // ---- Historial Reciente (REAL: GET /api/access-events limit 5) ----
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "HISTORIAL RECIENTE",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = C.OnSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                )
+                if (s.history.isEmpty()) {
+                    Text(
+                        text = "Sin eventos aún — desbloquea o espera actividad del teclado físico",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = C.OnSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp)
+                    )
+                }
+                s.history.forEach { ev ->
+                    AccessHistoryRow(ev)
+                }
+            }
+        }
+    }
+}
+
+/** Caja del PIN (mockup w-12 h-14 surface-container, bullet si llena). */
+@Composable
+private fun PinBox(filled: Boolean) {
+    val C = stitchColors()
+    Box(
+        modifier = Modifier
+            .size(width = 48.dp, height = 56.dp)
+            .background(C.CardSurface, RoundedCornerShape(8.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = if (filled) "•" else "·",
+            style = MaterialTheme.typography.titleLarge,
+            color = if (filled) C.OnSurface else C.OnSurfaceVariant,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+/**
+ * Fila del historial (mockup): círculo verde check / rojo cancel + motivo
+ * "PIN correcto (App)" + hora "10:23" extraída del ISO timestamp (solo
+ * presentación, sin java.time para no depender de desugaring en API 24-25).
+ */
+@Composable
+private fun AccessHistoryRow(ev: AccessEventOut) {
+    val C = stitchColors()
+    val (reason, icon) = if (ev.success) {
+        "PIN correcto" to Icons.Default.CheckCircle
+    } else {
+        "PIN incorrecto" to Icons.Default.Cancel
+    }
+    val sourceLabel = when (ev.source.lowercase()) {
+        "app" -> "App"
+        "keypad" -> "Teclado"
+        "bluetooth" -> "Bluetooth"
+        else -> ev.source.replaceFirstChar { it.uppercase() }
+    }
+    val time = if (ev.timestamp.length >= 16) ev.timestamp.substring(11, 16) else ev.timestamp
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(C.CardSurface, RoundedCornerShape(8.dp))
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .background(
+                    if (ev.success) C.SecondaryContainer else C.ErrorContainer,
+                    CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = if (ev.success) "Éxito" else "Fallo",
+                tint = if (ev.success) C.SecondaryGreen else C.ErrorRed,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "${s.pinInput.length} / 6", // contador — como `${pin.length} / 6` en React
+                text = "$reason ($sourceLabel)",
+                style = MaterialTheme.typography.bodyMedium,
+                color = C.OnSurface
+            )
+            Text(
+                text = time,
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray
-            )
-
-            s.error?.let { // error validación/throttle/MQTT — como `{error && <Text color="red">{error}</Text>}` en React
-                Text(it, color = Color.Red, style = MaterialTheme.typography.bodyMedium)
-            }
-            s.lastMessage?.let { // mensaje confirmación — como `{lastMessage && <Text color={success ? 'green' : 'red'}>{lastMessage}</Text>}` en React
-                val c = if (s.lastResultSuccess == true) Color(0xFF4CAF50) else if (s.lastResultSuccess == false) Color.Red else Color.Gray
-                Text(it, color = c, style = MaterialTheme.typography.bodyMedium)
-            }
-
-            // Grid 4x3 sin Lazy — 4 filas x 3 cols — como `rows.map(row => <Row>{row.map(k => <Button>{k}</Button>)}</Row>)` en React
-            val rows = listOf(
-                listOf("1", "2", "3"), // fila 1 — como `["1","2","3"]` en JS array
-                listOf("4", "5", "6"),
-                listOf("7", "8", "9"),
-                listOf("*", "0", "#") // fila 4: * borrar, 0, # enviar — como `["*","0","#"]` en JS (MEGA * borra, # envía)
-            )
-            rows.forEach { row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp) // gap 8 — como `gap: 8px` en CSS Flex row
-                ) {
-                    row.forEach { k ->
-                        val isSend = k == "#" // # enviar — como `k === '#'` en JS
-                        val isClear = k == "*" // * borrar — como `k === '*'` en JS
-                        Button(
-                            onClick = {
-                                when (k) { // switch(k) — como `switch(k)` en JS/C
-                                    "*" -> vm.onPinClear() // borrar — como `onPinClear()` en React handler
-                                    "#" -> vm.sendPin() // enviar — como `sendPin()` en React (valida y publish MQTT)
-                                    else -> vm.onPinDigit(k) // dígito — como `onPinDigit(k)` en React (añade a pinInput)
-                                }
-                            },
-                            enabled = !s.isLoading, // disabled si loading — como `disabled={isLoading}` en React <button>
-                            modifier = Modifier.weight(1f) // flex 1 — como `flex: 1` en CSS (3 botones iguales por fila)
-                        ) {
-                            Text(
-                                text = when (k) {
-                                    "#" -> "Enviar" // # muestra "Enviar" — como `k === '#' ? 'Enviar' : k` en JS
-                                    "*" -> "Borrar" // * muestra "Borrar"
-                                    else -> k
-                                },
-                                fontSize = 20.sp // 20sp — como `fontSize: 20px` en CSS pero scaled
-                            )
-                        }
-                    }
-                }
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { // row backspace/limpiar — como `<div><Button>←</Button><Button>Limpiar</Button></div>` en React
-                OutlinedButton(onClick = { vm.onPinBackspace() }, enabled = !s.isLoading && s.pinInput.isNotEmpty()) { // backspace — como `onClick={onPinBackspace}` en React
-                    Text("←") // flecha — como `←` en HTML
-                }
-                OutlinedButton(onClick = { vm.onPinClear() }, enabled = !s.isLoading && s.pinInput.isNotEmpty()) {
-                    Text("Limpiar") // limpiar — como `onClick={onPinClear}` en React
-                }
-            }
-
-            if (s.isLoading) CircularProgressIndicator() // spinner si enviando — como `{isLoading && <CircularProgress />}` en React MUI
-
-            Text(
-                text = when (mqtt) { // badge MQTT — como `mqtt === 'connected' ? 'MQTT ●' : 'MQTT ○'` en React
-                    is MqttConnectionState.Connected -> "MQTT ● ${(mqtt as MqttConnectionState.Connected).broker}" // conectado — como `MQTT ● tcp://host:1883`
-                    is MqttConnectionState.Connecting -> "MQTT ○ Conectando…" // conectando
-                    is MqttConnectionState.Error -> "MQTT ✕ ${(mqtt as MqttConnectionState.Error).msg}" // error
-                    is MqttConnectionState.Disconnected -> "MQTT - Desconectado" // desconectado
-                },
-                color = if (mqtt is MqttConnectionState.Connected) Color(0xFF4CAF50) else Color.Gray, // verde si conectado — como `color: isConnected ? 'green' : 'gray'` en React style
-                style = MaterialTheme.typography.bodySmall
-            )
-
-            OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { // volver — como `<Button onClick={onBack}>Volver Dashboard</Button>` en React Router
-                Text("Volver Dashboard")
-            }
-
-            Text(
-                "Teclado físico MEGA 4x4 keypad_control.cpp:51 sigue activo (* borra, A-D ignoradas). App envía aethernet/access/command:70", // nota — como ayuda en React UI
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray
+                color = C.OnSurfaceVariant
             )
         }
     }

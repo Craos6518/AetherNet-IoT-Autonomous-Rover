@@ -24,6 +24,7 @@ import com.aethernet.aethercontrol.domain.model.JoystickMapper
 import com.aethernet.aethercontrol.domain.model.JoystickUiState
 import com.aethernet.aethercontrol.util.Result
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,8 +49,54 @@ class JoystickViewModel(
     // Expone mqtt state para badge "MQTT ●" en JoystickScreen — como `mqttState` en PinViewModel
     val mqttState: StateFlow<MqttConnectionState> get() = repo.mqttConnectionState
 
+    // Telemetría continua del rover (MqttManager keep-alive 1Hz → ACK sensores):
+    // alimenta las celdas Distancia/Bordes de JoystickScreen en tiempo real.
+    val roverTelemetry = repo.roverTelemetryFlow
+
     private var lastSendMs: Long = 0L
     private var sendJob: Job? = null
+    private var autoKeepAliveJob: Job? = null // RF-3.2: keep-alive modo AUTO — como setInterval en JS
+
+    /**
+     * RF-3.2 — Modo AUTO (navegación autónoma guiada por sensores del rover).
+     * enabled=true  → envía {0,0,mode:2}; el rover-uno.ino:379 executeAutoMode()
+     *                 hace evasión (HC-SR04 <30/<15cm) + anti-caída (TCRT5000).
+     *                 El firmware IGNORA el PWM en modo 2 (usa BASE_SPEED fijo).
+     *                 Keep-alive cada 1000ms: el fail-safe del rover (HU-04,
+     *                 FAILSAFE_TIMEOUT_MS=2000) fuerza mode=0 si no llega RF —
+     *                 sin keep-alive el AUTO moriría a los 2s.
+     * enabled=false → cancela keep-alive y envía {0,0,mode:0} (stop seguro).
+     * Mientras autoMode, onPositionChanged() es ignorado (joystick no manda).
+     */
+    fun setAutoMode(enabled: Boolean) {
+        autoKeepAliveJob?.cancel() // cancela keep-alive previo — como clearInterval
+        autoKeepAliveJob = null
+        if (enabled) {
+            _uiState.update {
+                it.copy(
+                    autoMode = true,
+                    x = 0f, y = 0f, leftPwm = 0, rightPwm = 0, // joystick a cero — no controla
+                    mode = 2, isActive = false, error = null
+                )
+            }
+            throttledSend(0, 0, 2, force = true) // activa AUTO inmediato
+            autoKeepAliveJob = viewModelScope.launch {
+                while (true) {
+                    delay(1000L) // 1s < 2s fail-safe (rover-uno FAILSAFE_TIMEOUT_MS)
+                    if (!_uiState.value.autoMode) break // por si se apagó en carrera
+                    throttledSend(0, 0, 2, force = true) // keep-alive: solo resetea fail-safe
+                }
+            }
+        } else {
+            _uiState.update {
+                it.copy(
+                    autoMode = false, x = 0f, y = 0f, leftPwm = 0, rightPwm = 0, // thumb al centro
+                    mode = 0, isActive = false
+                )
+            }
+            throttledSend(0, 0, 0, force = true) // stop seguro al salir de AUTO
+        }
+    }
 
     /**
      * Llamado por JoystickScreen en drag/move con x,y ya normalizados -1..1 (invertY ya aplicado).
@@ -57,6 +104,7 @@ class JoystickViewModel(
      * Si throttleMs=0 (tests), envía cada vez; si 50ms, ignora si pasaron <50ms (excepto stop 0,0 que siempre envía).
      */
     fun onPositionChanged(x: Float, y: Float) {
+        if (_uiState.value.autoMode) return // RF-3.2: en AUTO el joystick no manda (decide el rover)
         val cx = x.coerceIn(-1f, 1f)
         val cy = y.coerceIn(-1f, 1f)
         val (left, right) = JoystickMapper.vectorToPwm(cx, cy, applyDeadband = true)
@@ -65,7 +113,7 @@ class JoystickViewModel(
         _uiState.update {
             it.copy(x = cx, y = cy, leftPwm = left, rightPwm = right, mode = mode, isActive = active, error = null)
         }
-        throttledSend(left, right, mode, force = !active) // force true si stop (0,0) — no throttlear el stop (fail-safe inmediato)
+        throttledSend(left, right, mode, force = active) // siempre enviar cuando hay movimiento (no throttlear arrastre)
     }
 
     /**
@@ -78,9 +126,20 @@ class JoystickViewModel(
     }
 
     /**
-     * Alias para botonera STOP — como onReleased pero explícito.
+     * PARADA EMERGENCIA — envía {0,0,mode:0} inmediato (fail-stop real).
+     * Siempre envía (force=true, ignora throttle) y cancela keep-alive de AUTO si está activo.
      */
-    fun stop() = onReleased()
+    fun stop() {
+        autoKeepAliveJob?.cancel()
+        autoKeepAliveJob = null
+        _uiState.update {
+            it.copy(
+                autoMode = false, x = 0f, y = 0f, leftPwm = 0, rightPwm = 0,
+                mode = 0, isActive = false
+            )
+        }
+        throttledSend(0, 0, 0, force = true) // parada de emergencia: envío forzado
+    }
 
     private fun throttledSend(left: Int, right: Int, mode: Int, force: Boolean = false) {
         val now = System.currentTimeMillis()
@@ -107,6 +166,7 @@ class JoystickViewModel(
     }
 
     override fun onCleared() {
+        autoKeepAliveJob?.cancel() // RF-3.2: corta keep-alive AUTO al destruir VM
         sendJob?.cancel()
         super.onCleared()
         // Fail-stop al salir: envía 0,0 por si ViewModel se destruye con joystick activo (seguridad)

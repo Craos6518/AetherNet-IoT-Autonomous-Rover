@@ -61,8 +61,12 @@ interface AetherRepository {
     // MOV-03: MQTT/WebSocket telemetría en tiempo real <50ms prd.md:50 — Mosquitto 1883/9001 (como WebSocket en React)
     val mqttConnectionState: StateFlow<MqttConnectionState> // estado conexión — como connectionState en WebSocket (Disconnected/Connected)
     val roverTelemetryFlow: SharedFlow<RoverTelemetryMqtt> // push Rover — como `socket.on('rover', data)` en JS (SharedFlow no replay)
-    val accessEventFlow: SharedFlow<AccessEventMqtt> // push access — PinViewModel colecta para lastResultSuccess
-    val securityEventFlow: SharedFlow<SecurityEventMqtt> // push security — DashboardViewModel colecta para LED rojo intrusión
+    val accessEventFlow: SharedFlow<AccessEventMqtt> // push access crudo — para recolectores avanzados
+    val securityEventFlow: SharedFlow<SecurityEventMqtt> // push security crudo — para recolectores avanzados
+    /** Último evento de acceso recibido — StateFlow con replay, cualquier ViewModel lo obtiene al suscribirse. */
+    val lastAccessEvent: StateFlow<AccessEventMqtt?> // último evento de acceso (con replay, no se pierde al recrear VM)
+    /** Último evento de seguridad recibido — StateFlow con replay, cualquier ViewModel lo obtiene al suscribirse. */
+    val lastSecurityEvent: StateFlow<SecurityEventMqtt?> // último evento de seguridad (con replay, no se pierde al recrear VM)
     suspend fun connectMqtt(httpBaseUrl: String) // conecta Paho con httpBaseUrl -> tcp://host:1883 (MqttManager:86)
     fun disconnectMqtt() // desconecta — como `socket.disconnect()` en JS
 

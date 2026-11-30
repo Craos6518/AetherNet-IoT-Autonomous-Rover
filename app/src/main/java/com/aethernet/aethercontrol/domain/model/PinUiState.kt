@@ -1,5 +1,7 @@
 package com.aethernet.aethercontrol.domain.model
 
+import com.aethernet.aethercontrol.data.remote.dto.AccessEventOut // mockup historial acceso (HU-01) — patrón igual a UiModels.kt que importa DTOs
+
 // =============================================================================
 // PinUiState.kt — Estado UI PIN Cerrojo | 6º Semestre UTP | MOV-04 HU-01, RF-2.2
 // Autor: Andres Felipe Martinez Henao
@@ -33,5 +35,6 @@ data class PinUiState(
     val error: String? = null, // mensaje error validación/throttle/MQTT — nullable, se pinta rojo en PinScreen:81
     val lastResultSuccess: Boolean? = null, // null = sin envío aún, true/false tras accessEventFlow (como lastResult en React)
     val lastMessage: String? = null, // "✓ Desbloqueado" / "✕ Denegado" / "Enviado, esperando confirmación…" — feedback UI (PinScreen:83)
-    val attemptsInWindow: Int = 0 // para throttling UI (max 5 / 60s en PinViewModel:114) — como rate limit en Express
+    val attemptsInWindow: Int = 0, // para throttling UI (max 5 / 60s en PinViewModel:114) — como rate limit en Express
+    val history: List<AccessEventOut> = emptyList() // mockup "Historial Reciente" — GET /api/access-events limit 5 (PinViewModel.refreshAccessHistory)
 )

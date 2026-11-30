@@ -23,6 +23,7 @@ import com.aethernet.aethercontrol.ui.theme.AetherControlTheme // Theme — como
 import com.aethernet.aethercontrol.ui.viewmodel.BluetoothViewModel // BluetoothViewModel — MOV-07 RF-1.3
 import com.aethernet.aethercontrol.ui.viewmodel.BluetoothViewModelFactory // Factory BT — como `createBluetoothViewModelFactory(bt)` en React
 import com.aethernet.aethercontrol.ui.viewmodel.DashboardViewModelFactory // Factory — como `createViewModelFactory(repo)` en React
+import com.aethernet.aethercontrol.ui.viewmodel.HistoryViewModel // Historial/Gráficas — mockup Stitch
 import com.aethernet.aethercontrol.ui.viewmodel.JoystickViewModel
 import com.aethernet.aethercontrol.ui.viewmodel.PinViewModel
 
@@ -40,7 +41,14 @@ class MainActivity : ComponentActivity() { // ComponentActivity — Activity bas
                 val joyVm: JoystickViewModel = viewModel(factory = vmFactory) // JoystickVM — MOV-05 RF-1.2 joystick virtual Rover (tank-steering)
                 val btFactory = BluetoothViewModelFactory(ServiceLocator.bluetoothManager) // factory BT — inyecta BluetoothManager (MOV-07 RF-1.3)
                 val btVm: BluetoothViewModel = viewModel(factory = btFactory) // BluetoothVM — MOV-07 RF-1.3 fallback SPP HC-06 (PIN + presencia)
-                NavGraph(viewModel = vm, pinViewModel = pinVm, joystickViewModel = joyVm, bluetoothViewModel = btVm) // NavGraph — como `<NavGraph ... />` en React Router
+                val histVm: HistoryViewModel = viewModel(factory = vmFactory) // HistoryVM — mockup Historial/Gráficas (telemetría sensor real)
+                NavGraph( // NavGraph — como `<NavGraph ... />` en React Router
+                    viewModel = vm,
+                    pinViewModel = pinVm,
+                    joystickViewModel = joyVm,
+                    bluetoothViewModel = btVm,
+                    historyViewModel = histVm
+                )
             }
         }
     }

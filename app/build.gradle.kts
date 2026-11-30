@@ -56,6 +56,7 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom)) // BOM Compose — como `react@18` BOM en React (versiones alineadas)
     implementation(libs.androidx.activity.compose) // Activity Compose — como `react-dom` en React (setContent)
     implementation(libs.androidx.compose.material3) // Material3 — como `mui/material` en React (Card, Button, Text)
+    implementation("androidx.compose.material:material-icons-extended") // Material Icons completos (FOSS Apache 2.0) — versión alineada por el BOM
     implementation(libs.androidx.compose.ui) // Compose UI — como `react` core (Column, Row, Box)
     implementation(libs.androidx.compose.ui.graphics) // graphics — como `canvas` en React (background, Color)
     implementation(libs.androidx.compose.ui.tooling.preview) // preview — como Storybook en React (Preview)

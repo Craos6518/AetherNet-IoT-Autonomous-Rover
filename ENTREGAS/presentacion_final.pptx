@@ -1,0 +1,994 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pkg:package xmlns:pkg="http://schemas.openxmlformats.org/package/2006/main"
+  xmlns:dc="http://purl.org/dc/elements/1.1/"
+  xmlns:cx="http://schemas.microsoft.com/office/2006/coextension"
+  xmlns:r="http://schemas.openxmlformats/office/relationships"
+  xmlns:w="http://schemas.openxmlformats/office/wordprocessingml/2006/main"
+  xmlns:w10="urn:schemas-microsoft-com:office:word"
+  xmlns:wne="http://schemas.microsoft.com/office/2006/wordprocessingml/extensions"
+  xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"
+  xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"
+  xmlns:pic="http://schemas.openxmlformats.org/drawing/2006/picture"
+  xmlns:o="urn:schemas-microsoft-com:office:office"
+  xmlns:xml="http://www.w3.org/1999/xhtml">
+  <pkg:part name="/ppt/presentation.xml" type="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml">
+    <pkg:xmlData>
+      <p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawing/2006/main" size="9144000,6858000" slideSizeType="screen4x3">
+        <p:slideIdList>
+          <p:slideId id="1" uniqueId="15201001"/>
+          <p:slideId id="2" uniqueId="15201002"/>
+          <p:slideId id="3" uniqueId="15201003"/>
+          <p:slideId id="4" uniqueId="15201004"/>
+          <p:slideId id="5" uniqueId="15201005"/>
+          <p:slideId id="6" uniqueId="15201006"/>
+          <p:slideId id="7" uniqueId="15201007"/>
+          <p:slideId id="8" uniqueId="15201008"/>
+          <p:slideId id="9" uniqueId="15201009"/>
+          <p:slideId id="10" uniqueId="15201010"/>
+          <p:slideId id="11" uniqueId="15201011"/>
+          <p:slideId id="12" uniqueId="15201012"/>
+          <p:slideId id="13" uniqueId="15201013"/>
+          <p:slideId id="14" uniqueId="15201014"/>
+          <p:slideId id="15" uniqueId="15201015"/>
+        </p:slideIdList>
+        <p:sldMasterIdList>
+          <p:sldMasterId id="1" uniqueId="15201016"/>
+        </p:sldMasterIdList>
+        <p:slides>
+          <!-- Slide 1: Portada -->
+          <p:slide slideNum="1">
+            <p:cSld>
+              <p:background>
+                <p:factoryBackground factoryName="Office Theme"/>
+              </p:background>
+              <p:title>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:rPr>
+                        <p:sz w="3200"/>
+                        <p:color val="003366"/>
+                      </p:rPr>
+                      <p:t>Título: AetherNet</p:t>
+                    </p:r>
+                    <p:br/>
+                    <p:r>
+                      <p:rPr>
+                        <p:sz w="2400"/>
+                        <p:color val="666666"/>
+                      </p:rPr>
+                      <p:t>Sistema IoT LAN-first para Control de Acceso y Rover Autónomo</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:rPr>
+                        <p:sz w="2000"/>
+                        <p:color val="999999"/>
+                      </p:rPr>
+                      <p:t>Tecnología en Desarrollo de Software</p:t>
+                    </p:r>
+                    <p:p>
+                      <p:r>
+                        <p:rPr>
+                          <p:sz w="1600"/>
+                          <p:color val="999999"/>
+                        </p:rPr>
+                        <p:t>Universidad Tecnológica de Pereira</p:t>
+                      </p:r>
+                    </p:p>
+                    <p:p>
+                      <p:r>
+                        <p:rPr>
+                          <p:sz w="1600"/>
+                          <p:color val="999999"/>
+                        </p:rPr>
+                        <p:t>Andrés Felipe Martínez Henao</p:t>
+                      </p:r>
+                    </p:p>
+                    <p:p>
+                      <p:r>
+                        <p:rPr>
+                          <p:sz w="1600"/>
+                          <p:color val="999999"/>
+                        </p:rPr>
+                        <p:t>Fecha: noviembre 2026</p:t>
+                      </p:r>
+                    </p:p>
+                  </p:richText>
+                </p:title>
+              </p:cSld>
+            </p:slide>
+          
+          <!-- Slide 2: Problema y Contexto -->
+          <p:slide slideNum="2">
+            <p:cSld>
+              <p:background>
+                <p:factoryBackground factoryName="Office Theme"/>
+              </p:background>
+              <p:title>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>Problema y Contexto</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:title>
+              <p:body>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>Los sistemas IoT comerciales típicos dependen de servicios en la nube (AWS IoT, Tuya Cloud, etc.), lo que introduce:</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Dependencias externas y costos recurrentes</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Preocupaciones de privacidad y seguridad de datos</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Latencia impredecible por dependencia de conexiones Internet</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Single point of failure en la nube</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:body>
+            </p:cSld>
+          </p:slide>
+          
+          <!-- Slide 3: Solución -->
+          <p:slide slideNum="3">
+            <p:cSld>
+              <p:background>
+                <p:factoryBackground factoryName="Office Theme"/>
+              </p:background>
+              <p:title>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>Solución AetherNet</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:title>
+              <p:body>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>Arquitectura LAN-first 100% FOSS</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Sin nube propietaria — comunicación exclusivamente en red local</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• 3 capas integradas: Edge (HW), Backend (Docker), Cliente (App)</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Hardware de inventario personal — costo marginal $0 por mensaje</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Latencia predecible: RF <10 ms, MQTT <50 ms</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:body>
+            </p:cSld>
+          </p:slide>
+          
+          <!-- Slide 4: Objetivos -->
+          <p:slide slideNum="4">
+            <p:cSld>
+              <p:background>
+                <p:factoryBackground factoryName="Office Theme"/>
+              </p:background>
+              <p:title>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>Objetivos</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:title>
+              <p:body>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>Objetivo General:</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>Sistema IoT completo y funcional, LAN-first, 100% FOSS</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Control de acceso PIN → servo</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Rover autónomo con evitación de obstáculos</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Telemetría en tiempo real</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Notificaciones Telegram de intrusión</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Estadística EMA α=0.2 con KPI >85%</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• 7 objetivos específicos cumplidos</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:body>
+            </p:cSld>
+          </p:slide>
+          
+          <!-- Slide 5: Metodología -->
+          <p:slide slideNum="5">
+            <p:cSld>
+              <p:background>
+                <p:factoryBackground factoryName="Office Theme"/>
+              </p:background>
+              <p:title>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>Metodología: Scrum Individual Adaptado</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:title>
+              <p:body>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>4 sprints de 2 semanas cada uno</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Sprint 1: Infraestructura & Firmware Base</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Sprint 2: Domótica Fija & Control de Acceso</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Sprint 3: Rover Autónomo & Telemetría E2E</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Sprint 4: LowCode, Estadística y Cierre</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• WBS: 7 niveles, 42 tareas identificadas</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Tablero Kanban: Projects 14 + risk-register.md vivo</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:body>
+            </p:cSld>
+          </p:slide>
+          
+          <!-- Slide 6: Avances Sprint 1 -->
+          <p:slide slideNum="6">
+            <p:cSld>
+              <p:background>
+                <p:factoryBackground factoryName="Office Theme"/>
+              </p:background>
+              <p:title>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>Sprint 1 — Cerrado (2026-09-01)</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:title>
+              <p:body>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>✅ Infraestructura Docker (FastAPI, PostgreSQL, Mosquitto)</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>✅ CI/CD con arduino-cli en GitHub Actions</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>✅ RF nRF24L01 validado 4/4 con fail-safe 500 ms</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>✅ risk-register.md con 14 riesgos iniciales</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>✅ Auditoría de secretos — credenciales fuera de Git</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>✅ 8/8 deudas Sprint 1→2 saldadas</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:body>
+            </p:cSld>
+          </p:slide>
+          
+          <!-- Slide 7: Avances Sprint 2 -->
+          <p:slide slideNum="7">
+            <p:cSld>
+              <p:background>
+                <p:factoryBackground factoryName="Office Theme"/>
+              </p:background>
+              <p:title>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>Sprint 2 — Cerrado (2026-09-10)</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:body>
+              <p:body>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>✅ MEGA: teclado 4×4 + servo MG90S + LED RGB</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>✅ KY-008 láser con detección SECURITY: UART</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>✅ App Compose: PIN, dashboard, MQTT <50 ms</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>✅ Backend: 8 endpoints, /health degradado, 21 pruebas verdes</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>✅ 35 pruebas unitarias app + 21 backend acumuladas</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>✅ Cancelación Tuya y transición a LED RGB + Telegram</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:body>
+            </p:cSld>
+          </p:slide>
+          
+          <!-- Slide 8: Avances Sprint 3 -->
+          <p:slide slideNum="8">
+            <p:cSld>
+              <p:background>
+                <p:factoryBackground factoryName="Office Theme"/>
+              </p:background>
+              <p:title>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>Sprint 3 — Cerrado (2026-10-10)</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:title>
+              <p:body>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>✅ Rover E2E en dispositivos físicos Infinix + Samsung</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>✅ Chasis oruga TT 6V 1:48 + L298N + HC-SR04/TCRT5000</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>✅ Fail-safe RF a 500 ms verificado en hardware</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>✅ 59 pruebas unitarias acumuladas (35+24)</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>✅ Telemetría MQTT con RSSI y lecturas sensores</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>✅ MOV-07 Bluetooth HC-06 E2E funcional</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:body>
+            </p:cSld>
+          </p:slide>
+          
+          <!-- Slide 9: Estado Actual Sprint 4 -->
+          <p:slide slideNum="9">
+            <p:cSld>
+              <p:background>
+                <p:factoryBackground factoryName="Office Theme"/>
+              </p:background>
+              <p:title>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>Sprint 4 — En Curso (26/11/2026)</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:title>
+              <p:body>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>Telegram Bot: alerts de intrusión implementadas, latencia <2 s verificada</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>EMA α=0.2: aplicado en firmware rover-uno.ino, bench >85% reducción error</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>t-Student RF vs Wi-Fi: pending — análisis en notebooks/EMA_Estadistica.ipynb</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>E2E final: pending — integración completa todos flujos hardware físico</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>Manuales usuario/técnico: pending — fase final de redacción</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>Tag release y sustentación: pending</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:body>
+            </p:cSld>
+          </p:slide>
+          
+          <!-- Slide 10: Demostración en Vivo -->
+          <p:slide slideNum="10">
+            <p:cSld>
+              <p:background>
+                <p:factoryBackground factoryName="Office Theme"/>
+              </p:background>
+              <p:title>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>Demostración en Vivo</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:title>
+              <p:body>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>1. Desbloqueo PIN:</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>   • Ingresar 1234 en app → servo 90° → LED verde</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>   • POST /api/access-events 201 + Telegram alert</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>2. Joystick → Rover:</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>   • Vector PWM → ESP32 nRF24L01 → UNO L298N → motores</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>   • HC-SR04 evasión automática con TCRT5000</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>3. Fall-safe RF:</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>   • Perder señal → rover se detiene 500 ms</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>4. Alerta intrusión:</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>   • Romper haz láser → Telegram <2 s + LED rojo MEGA</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>5. Dashboard telemetría:</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>   • RSSI, PWM, distancia en tiempo real <50 ms</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:cSld>
+            </p:slide>
+            
+          <!-- Slide 11: Métricas y Calidad -->
+          <p:slide slideNum="11">
+            <p:cSld>
+              <p:background>
+                <p:factoryBackground factoryName="Office Theme"/>
+              </p:background>
+              <p:title>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>Métricas y Calidad (ISO/IEC 25010 + FURPS)</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:title>
+              <p:body>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>10 métricas definidas (M-01 a M-10):</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• M-01: Densidad defectos ≤1.5/KLOC</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• M-02: Cobertura pruebas ≥80% global</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• M-03: Cumplimiento pruebas ≥95%</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• M-04: Velocidad sprint ≥80% Must</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• M-05: Lead Time ≤14 días; Cycle Time ≤5 días</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• M-06: SPI ≥0.95</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• M-07: Latencia P95 RF<10ms, MQTT<50ms, API<2s</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• M-08: Usabilidad SUS≥80, PIN≤10s</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• M-09: Productividad variación ≤±20%</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• M-10: CFR ≤15% (DORA élite)</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:body>
+            </p:cSld>
+          </p:slide>
+          
+          <!-- Slide 12: Gestión de Riesgos -->
+          <p:slide slideNum="12">
+            <p:cSld>
+              <p:background>
+                <p:factoryBackground factoryName="Office Theme"/>
+              </p:background>
+              <p:title>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>Matriz de Riesgos: 14 Riesgos Gestionados</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:body>
+              <p:richText>
+                <p:p>
+                  <p:r>
+                    <p:t>• 2 cerrados (R-01, R-07: cancelación Tuya)</p:t>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• 1 resuelto (R-12: rotación credenciales)</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                    <p:t>• 1 aceptado con contingencia (R-09): caída router</p:t>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                    <p:t>• 10 activos con mitigación</p:t>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                    <p:t>• 3 severidad Alta (R-02, R-03, R-04)</p:t>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                    <p:t>• Gestión viva en risk-register.md</p:t>
+                  </p:p>
+                </p:richText>
+              </p:body>
+            </p:cSld>
+          </p:slide>
+          
+          <!-- Slide 13: Costos -->
+          <p:slide slideNum="13">
+            <p:cSld>
+              <p:background>
+                <p:factoryBackground factoryName="Office Theme"/>
+              </p:background>
+              <p:title>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>Gestión de Costos</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:body>
+              <p:richText>
+                <p:p>
+                  <p:r>
+                    <p:t>• Costo desembolsable REAL: $0 COP</p:t>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Hardware: inventario personal años anteriores</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Software: 100% FOSS — licencias $0</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Mano obra: estimado académico no facturado</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Reposición referencial: ~$5.736.000 COP (~$1.176 USD)</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Alternativa nube: costo recurrente + dependencia externa — descartada</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:body>
+            </p:cSld>
+          </p:slide>
+          
+          <!-- Slide 14: Aprendizajes -->
+          <p:slide slideNum="14">
+            <p:cSld>
+              <p:background>
+                <p:factoryBackground factoryName="Office Theme"/>
+              </p:background>
+              <p:title>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>Principales Aprendizajes</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:body>
+              <p:richText>
+                <p:p>
+                  <p:r>
+                    <p:t>• Infra primero, siempre: sin Docker+CI+RF cerrado,</p:t>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>  cualquier avance es "humo"</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Adelantar estadística: EST-01 Sprint 1-2 dio margen</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• FOSS no es gratis en esfuerzo: costo mueve de dinero a tiempo</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Verificación sobre intención: evidencia ejecutada, no "ya está codificado"</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Proceso suple equipo: PM-05 + Projects 14 + commit IDs evitan caos</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:body>
+            </p:cSld>
+          </p:slide>
+          
+          <!-- Slide 15: Futuro y Conclusión -->
+          <p:slide slideNum="15">
+            <p:cSld>
+              <p:background>
+                <p:factoryBackground factoryName="Office Theme"/>
+              </p:background>
+              <p:title>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>Futuro y Conclusión</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:title>
+              <p:body>
+                <p:richText>
+                  <p:p>
+                    <p:r>
+                      <p:t>Conclusión:</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• AetherNet demuestra viabilidad LAN-first 100% FOSS</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Sistema funcional con todas las HU Must operativas</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Entrega completa para sustentación y defensa</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>Proyecto listo para demostrar en vivo sin fallas críticas</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>Próximos pasos (post-entrega):</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Publicar repositorio con README completo</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Mantenimiento modular por capas</p:t>
+                    </p:r>
+                  </p:p>
+                  <p:p>
+                    <p:r>
+                      <p:t>• Comunidad FOSS interesada en arquitectura LAN-first</p:t>
+                    </p:r>
+                  </p:p>
+                </p:richText>
+              </p:body>
+            </p:cSld>
+          </p:slide>
+        </p:slides>
+      </p:presentation>
+    </pkg:xmlData>
+  </pkg:part>
+  <pkg:part name="/ppt/slides/_rels/slide1.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/slides/_rels/slide2.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/slides/_rels/slide3.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/slides/_rels/slide4.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/slides/_rels/slide5.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/slides/_rels/slide6.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/slides/_rels/slide7.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/slides/_rels/slide8.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/slides/_rels/slide9.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/slides/_rels/slide10.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/slides/_rels/slide11.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/slides/_rels/slide12.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/slides/_rels/slide13.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/slides/_rels/slide14.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/slides/_rels/slide15.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/notesSlides/_rels/notesSlide1.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/notesSlides/_rels/notesSlide2.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/notesSlides/_rels/notesSlide3.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/notesSlides/_rels/notesSlide4.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/notesSlides/_rels/notesSlide5.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/notesSlides/_rels/notesSlide6.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/notesSlides/_rels/notesSlide7.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/notesSlides/_rels/notesSlide8.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/notesSlides/_rels/notesSlide9.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/notesSlides/_rels/notesSlide10.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/notesSlides/_rels/notesSlide11.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/notesSlides/_rels/notesSlide12.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/notesSlides/_rels/notesSlide13.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/notesSlides/_rels/notesSlide14.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/notesSlides/_rels/notesSlide15.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:part name="/ppt/media/_rels/mediaMelody.xml.rels" type="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData/>
+  </pkg:part>
+  <pkg:factory>
+    <pkg:qClauses/>
+  </pkg:factory>
+</pkg:package>

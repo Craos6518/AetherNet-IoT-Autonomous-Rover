@@ -26,8 +26,9 @@ data class JoystickUiState(
     val y: Float = 0f, // -1 atrás .. 1 adelante — Y positivo es adelante (invertido respecto a Canvas Y-down)
     val leftPwm: Int = 0, // -255..255 — PWM izquierdo calculado (JoystickMapper.vectorToPwm)
     val rightPwm: Int = 0, // -255..255 — PWM derecho
-    val mode: Int = 0, // 0 stop si x=y=0, 1 manual si |x|>0 o |y|>0 — espejo gateway-esp32.ino:136
+    val mode: Int = 0, // 0 stop si x=y=0, 1 manual si |x|>0 o |y|>0, 2 auto — espejo gateway-esp32.ino:136
     val isSending: Boolean = false, // true si publishRoverCommand en vuelo (opcional spinner)
     val error: String? = null, // mensaje si MQTT no conectado o publish fallido — como Result.Error msg
-    val isActive: Boolean = false // true mientras dedo sobre joystick (dragging) — para anillo activo en UI
+    val isActive: Boolean = false, // true mientras dedo sobre joystick (dragging) — para anillo activo en UI
+    val autoMode: Boolean = false // RF-3.2: true = navegación autónoma del rover (evasión HC-SR04 + TCRT5000, rover-uno.ino:379); joystick ignorado
 )

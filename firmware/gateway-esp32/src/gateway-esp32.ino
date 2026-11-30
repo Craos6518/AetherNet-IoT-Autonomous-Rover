@@ -25,7 +25,9 @@
  *
  * PINOUT FÍSICO (verificado con multímetro):
  *   nRF24L01: CE=GPIO5, CSN=GPIO15 (¡NO 18!), SCK=GPIO18, MOSI=GPIO23, MISO=GPIO19
- *   UART MEGA: TX=GPIO17 (hacia MEGA RX16), RX=GPIO16 (desde MEGA TX17)
+ *   UART MEGA (Serial2): TX=GPIO17 (ESP32) -> MEGA D17 (RX2)
+ *                        RX=GPIO16 (ESP32) <- MEGA D16 (TX2) vía divisor 1k/2k (5V->3.3V)
+ *   OJO: en el MEGA 2560 Serial2 es RX2=D17 y TX2=D16 (¡NO 16/17 invertidos!)
  *
  * FLUJO HU-01 (Control de Acceso):
  *   MEGA keypad "1234#" -> UART "ACCESS:{pin_hash}" -> ESP32 -> HTTP POST
@@ -96,8 +98,10 @@
 // --- UART hacia MEGA — 38400 + divisor 1k/2k MEGA 5V->ESP32 3.3V, GND común ---
 // Probamos 115200 y daba framing errors por el divisor resistivo lento. 38400 es más tolerante.
 // Es como bajar el baudrate de un fetch() para que no se corrompa en cable largo.
+// MEGA 2560: Serial2 = RX2 en D17, TX2 en D16. Cruce: ESP32 TX17 -> MEGA RX2(D17),
+// MEGA TX2(D16) -> divisor 1k/2k -> ESP32 RX16. El divisor SIEMPRE del lado MEGA->ESP32.
 #define MEGA_SERIAL Serial2 // UART2 hardware del ESP32 (UART0 es USB debug)
-#define MEGA_BAUD 38400     // Baudrate — ambos lados deben coincidir (ver mega-access/src/config.h:42)
+#define MEGA_BAUD 38400     // Baudrate — ambos lados deben coincidir (ver mega-access/src/config.h:77)
 
 // --- Topics MQTT — nombres como endpoints REST pero pub/sub ---
 // En MQTT te suscribes a un topic y recibes push (como WebSocket). En REST haces poll.
@@ -204,6 +208,7 @@ void setup() {
     // 4) MQTT — configuración, no conexión aún (se conecta en loop())
     mqttClient.setServer(MQTT_BROKER, MQTT_PORT); // Broker Mosquitto en LAN
     mqttClient.setCallback(mqttCallback);         // Función que recibe mensajes (como onMessage en WebSocket)
+    mqttClient.setKeepAlive(60);                  // 60s keepalive (match broker, fix Issue #1)
     // setBufferSize() no disponible en PubSubClient 2.7 — buffer por defecto 128 bytes es suficiente
 
     // Publica estado inicial "online" (si MQTT ya conecta, genial; si no, loop lo reintentará)
@@ -370,7 +375,7 @@ void handleMegaUart() {
         lastDbg = millis();
         if (!MEGA_SERIAL.available()) {
             // Desactivado por defecto para no spamear, pero útil si UART parece muerto:
-            // Serial.printf("[MEGA UART] idle — verifica TX 17↔RX16, GND común, 38400\n");
+            // Serial.printf("[MEGA UART] idle — verifica ESP32 TX17->MEGA D17, MEGA D16->divisor->ESP32 RX16, GND común, 38400\n");
         }
     }
 }

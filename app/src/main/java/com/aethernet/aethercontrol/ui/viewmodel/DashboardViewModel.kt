@@ -150,11 +150,12 @@ class DashboardViewModel(
                 _uiState.update { it.copy(lastRover = telem, lastSync = System.currentTimeMillis(), isConnected = true) }
             }
         }
-        // MOV-03 FIX: LED vía MQTT push <50ms (no solo HTTP poll 5s). Cuando MQTT está Connected se para polling,
-        // por eso aquí colectamos access/security y pintamos LedUiState directo con ventana 5s/1s/10s espejo led.cpp:22
+        // MOV-03 FIX: LED vía MQTT push <50ms (no solo HTTP poll 5s). Usa StateFlow con replay del repositorio
+        // para que el LED se mantenga actualizado aunque salgas de pantalla (el StateFlow tiene replay).
         mqttAccessJob?.cancel()
         mqttAccessJob = viewModelScope.launch {
-            repo.accessEventFlow.collect { ev -> // push access — como `socket.on('access/event', ...)`
+            repo.lastAccessEvent.collect { ev -> // StateFlow con replay — obtiene último evento inmediatamente al suscribirse
+                if (ev == null) return@collect // sin eventos aún
                 val now = System.currentTimeMillis()
                 if (ev.success) {
                     // HU-01 verde 5s DOOR_AUTO_LOCK_MS config.h:52 — luego auto OFF vía scheduleLedExpiry
@@ -197,7 +198,8 @@ class DashboardViewModel(
         }
         mqttSecurityJob?.cancel()
         mqttSecurityJob = viewModelScope.launch {
-            repo.securityEventFlow.collect { ev -> // push security — como `socket.on('seguridad/intrusion', ...)`
+            repo.lastSecurityEvent.collect { ev -> // StateFlow con replay — obtiene último evento inmediatamente al suscribirse
+                if (ev == null) return@collect // sin eventos aún
                 if (ev.event_type.equals("intrusion", ignoreCase = true)) { // case-insensitive — como `event_type === 'intrusion'` en JS
                     val now = System.currentTimeMillis()
                     _uiState.update {

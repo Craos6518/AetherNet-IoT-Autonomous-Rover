@@ -43,6 +43,10 @@ class DashboardViewModelFactory(
         if (modelClass.isAssignableFrom(JoystickViewModel::class.java)) {
             return JoystickViewModel(repo) as T
         }
+        // Crea HistoryViewModel — mockup "Historial / Gráficas" (telemetría sensor real)
+        if (modelClass.isAssignableFrom(HistoryViewModel::class.java)) {
+            return HistoryViewModel(repo) as T
+        }
         throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}") // error si piden otro ViewModel no registrado (como `throw new Error('Unknown type')` en JS)
     }
 }

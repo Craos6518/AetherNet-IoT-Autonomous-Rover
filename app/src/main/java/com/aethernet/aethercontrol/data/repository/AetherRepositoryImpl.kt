@@ -34,6 +34,11 @@ import kotlinx.coroutines.flow.MutableSharedFlow // fallback flows vacíos si mq
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Dispatchers
 
 /**
  * Implementación real — MOV-01 4.2 + MOV-03 (RF-1.1).
@@ -44,6 +49,33 @@ class AetherRepositoryImpl(
     private val api: ApiService, // Retrofit — HTTP GET/POST a FastAPI (ver ApiService.kt:22)
     private val mqtt: MqttManager? = null // Paho — MQTT push, nullable para tests sin Context (como mock en Jest)
 ) : AetherRepository {
+
+    // Scope propio para recolectar eventos MQTT en init — vive toda la vida del repositorio (singleton app).
+    private val repoScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    // StateFlow con replay para último evento de acceso — persiste mientras el repositorio viva (singleton app).
+    // Cualquier ViewModel que se suscriba obtiene el último evento inmediatamente (no se pierde al recrear VM).
+    private val _lastAccessEvent = MutableStateFlow<AccessEventMqtt?>(null)
+    override val lastAccessEvent: StateFlow<AccessEventMqtt?> = _lastAccessEvent.asStateFlow()
+
+    // StateFlow con replay para último evento de seguridad — persiste mientras el repositorio viva.
+    private val _lastSecurityEvent = MutableStateFlow<SecurityEventMqtt?>(null)
+    override val lastSecurityEvent: StateFlow<SecurityEventMqtt?> = _lastSecurityEvent.asStateFlow()
+
+    // Inicia recolección de eventos MQTT al crear el repositorio — vive toda la vida de la app,
+    // no solo mientras un ViewModel esté activo. Así el LED se mantiene actualizado aunque salgas de pantalla.
+    init {
+        repoScope.launch {
+            mqtt?.accessEvents?.collect { ev ->
+                _lastAccessEvent.value = ev
+            }
+        }
+        repoScope.launch {
+            mqtt?.securityEvents?.collect { ev ->
+                _lastSecurityEvent.value = ev
+            }
+        }
+    }
 
     // Cada método envuelve `api.*` en `safeCall` — captura IOException/HttpException a Result.Error (ver util/Result.kt:20)
     // Como `try { Success(await fetch) } catch(e) { Error(e.message) }` en JS, pero reusado (DRY)

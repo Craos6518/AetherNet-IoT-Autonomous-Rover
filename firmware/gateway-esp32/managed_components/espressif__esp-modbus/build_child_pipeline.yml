@@ -1,0 +1,122 @@
+
+workflow:
+  name: "Build Child Pipeline"
+  rules:
+    - when: "always"
+
+
+dynamic_sdkconfig_script_job:
+    stage: "build"
+    tags: ['build']
+    image: "espressif/idf:release-v5.3"
+    script:
+        # Allows to debug jobs overriding the ESP_MODBUS_CONFIG_KEY to ESP_MODBUS_CONFIG_VALUE
+        # in all registered application configs that match the pattern ESP_MODBUS_CONFIG_PATTERN
+        - echo "Setup job with parameters ${ESP_MODBUS_CONFIG_KEY}, ${ESP_MODBUS_CONFIG_VALUE}, ${ESP_MODBUS_CONFIG_PATTERN}"
+        - ${CI_PROJECT_DIR}/tools/setup_config_key.sh "${ESP_MODBUS_CONFIG_KEY}" "${ESP_MODBUS_CONFIG_VALUE}" "${ESP_MODBUS_CONFIG_PATTERN}"
+
+
+# Specific IDF version to be used in artifacts .zip name and .txt
+check_idf_ver:
+    stage: "build"
+    tags: ['build']
+    image: "espressif/idf:release-v5.3"
+    script:
+        - "export IDF_DESCRIBE=$(git -C ${IDF_PATH} describe)"
+        - "export IDF_VERSION=${IDF_DESCRIBE%-*}"
+        - "echo IDF_VERSION=$IDF_VERSION > idf_version.env"
+        - "echo ESP-IDF: $IDF_VERSION | tee idf_version_info.txt"
+    artifacts:
+        paths:
+            - idf_version_info.txt
+        reports:
+            dotenv: idf_version.env
+
+.default_build_settings:
+    stage: "build"
+    tags: ['build']
+    image: "espressif/idf:release-v5.3"
+    timeout: "3h"
+    artifacts:
+        name: "artifacts_build_${IDF_VERSION}"
+        paths:
+            - "**/build*/partition_table/*.bin"
+            - "**/build*/bootloader/*.bin"
+            - "**/build*/bootloader/*.map"
+            - "**/build*/bootloader/*.elf"
+            - "**/build*/config/sdkconfig.json"
+            - "**/build*/*.map"
+            - "**/build*/*.bin"
+            - "**/build*/*.elf"
+            - "**/build*/flasher_args.json"
+            - "**/build*/flash_project_args"
+            - "**/build_log.txt"
+            - "**/size.json"
+            - "**/idf_version_info.txt"
+        expire_in: "1 week"
+        when: "always"
+    before_script:
+        - CONSTRAINT_FILE="$(ls -1 ${IDF_TOOLS_PATH}/espidf.constraints.v*.txt 2>/dev/null | tail -1 || true)"
+        - test -n "$CONSTRAINT_FILE" && test -f "$CONSTRAINT_FILE"
+
+        - pip install -U 'idf-ci>=1.2.2,<2' -c "${CONSTRAINT_FILE}"
+
+
+    script:
+        - idf-ci build run
+          --parallel-count ${CI_NODE_TOTAL:-1}
+          --parallel-index ${CI_NODE_INDEX:-1}
+
+build_test_related_apps:
+    extends: ".default_build_settings"
+    needs:
+        - job: check_idf_ver
+          artifacts: true
+        - pipeline: "$PARENT_PIPELINE_ID"
+          job: "generate_build_child_pipeline:idf-v5.3"
+        - pipeline: "$PARENT_PIPELINE_ID"
+          job: "pipeline_variables:idf-v5.3"
+    variables:
+        IDF_CI_BUILD_ONLY_TEST_RELATED_APPS: "1"
+
+
+build_non_test_related_apps:
+    extends: ".default_build_settings"
+    parallel: 4
+    needs:
+        - job: check_idf_ver
+          artifacts: true
+        - pipeline: "$PARENT_PIPELINE_ID"
+          job: "generate_build_child_pipeline:idf-v5.3"
+        - pipeline: "$PARENT_PIPELINE_ID"
+          job: "pipeline_variables:idf-v5.3"
+    variables:
+        IDF_CI_BUILD_ONLY_NON_TEST_RELATED_APPS: "1"
+
+
+generate_test_child_pipeline:
+  extends: ".default_build_settings"
+  needs:
+    - "build_test_related_apps"
+  artifacts:
+    paths:
+      - "test_child_pipeline.yml"
+  script:
+    - idf-ci
+      --config 'gitlab.test_pipeline.job_image="$CI_REGISTRY/ci/images/idf-v5.3-target-test:1"'
+      gitlab test-child-pipeline
+
+test-child-pipeline:
+  stage: ".post"
+  needs:
+    - "generate_test_child_pipeline"
+    - job: "check_idf_ver"
+      artifacts: true
+  variables:
+    PARENT_PIPELINE_ID: "$CI_PIPELINE_ID"
+    IDF_VERSION: "$IDF_VERSION"
+  trigger:
+    include:
+      - artifact: "test_child_pipeline.yml"
+        job: "generate_test_child_pipeline"
+    strategy: "depend"

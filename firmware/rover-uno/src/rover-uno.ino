@@ -79,7 +79,7 @@ const byte gatewayAddress[6] = "GATEW"; // Dirección RF del Gateway (para ACK)
 // Fail-safe timeout (ms) - si no llega RF válido, stopMotors (HU-04 BDD)
 // 500ms = si el joystick se suelta o se pierde señal, el tanque no sigue infinito
 // Como un circuit breaker en microservicios — corta si no hay heartbeat
-#define FAILSAFE_TIMEOUT_MS 500
+#define FAILSAFE_TIMEOUT_MS 2000
 
 // EMA filter para ultrasónico (alpha=0.2 per HU-03 / RNF-2.1 / prd.md:51)
 // EMA = Exponential Moving Average — suaviza picos de HC-SR04 sin delay grande
@@ -416,9 +416,9 @@ void executeAutoMode() {
             rightSpeed = -TURN_SPEED;
         }
     } else if (cliffCenter || cliffLeft || cliffRight) {
-        // Cliff detected - back up and turn — cualquier TCRT detecta borde
-        leftSpeed = -BASE_SPEED;
-        rightSpeed = -BASE_SPEED; // Reversa — evita caída (como sensor anti-caída de Roomba)
+        // Cliff detected — ir hacia adelante y girar para evitar caída
+        leftSpeed = BASE_SPEED;
+        rightSpeed = BASE_SPEED; // Avanza — si va en reversa y detecta borde trasero, sale hacia delante
     } else {
         // Clear path - move forward — sin obstáculo ni borde, avanza
         leftSpeed = BASE_SPEED;

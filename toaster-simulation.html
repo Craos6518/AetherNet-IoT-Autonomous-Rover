@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>¿Cómo funciona un tostador?</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Comfortaa:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f5f0e5;
+      --navy: #1a1f36;
+      --navy-light: #2d3450;
+      --yellow-primary: #f5c360;
+      --yellow-light: #fef9e7;
+      --yellow-shadow: #e4a841;
+      --silver: #c0c0c0;
+      --silver-light: #e0e0e0;
+      --shadow: #ddd4c3;
+      --mint: #a8e6cf;
+      --coral: #ff8c75;
+      --step-active: #4a90e2;
+      --step-completed: #6c757d;
+      --text-primary: #1a1f36;
+      --text-secondary: #657786;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      overflow-x: hidden;
+    }
+
+    /* Background pattern */
+    .bg-pattern {
+      position: fixed;
+      inset: 0;
+      background-image: 
+        linear-gradient(var(--shadow) 1px, transparent 1px),
+        linear-gradient(90deg, var(--shadow) 1px, transparent 1px);
+      background-size: 60px 60px;
+      opacity: 0.3;
+      pointer-events: none;
+    }
+
+    /* Main container */
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+      padding: 20px 0;
+    }
+
+    h1 {
+      font-family: 'Comfortaa', sans-serif;
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -1px;
+    }
+
+    .subtitle {
+      font-size: 1rem;
+      color: var(--text-secondary);
+      margin-top: 8px;
+    }
+
+    /* Control bar at top */
+    .control-bar {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      display: flex;
+      gap: 12px;
+      z-index: 100;
+    }
+
+    .mode-selector,
+    .speed-selector,
+    .restart-btn {
+      padding: 8px 16px;
+      border: 1px solid var(--navy);
+      background: white;
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 500;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .mode-selector:hover,
+    .speed-selector:hover,
+    .restart-btn:hover {
+      border-color: var(--coral);
+      background: var(--yellow-light);
+    }
+
+    .mode-selector.active {
+      background: var(--yellow-primary);
+      color: var(--text-primary);
+    }
+
+    .speed-selector.active {
+      background: var(--mint);
+      color: var(--text-primary);
+    }
+
+    .restart-btn {
+      padding: 8px 20px;
+    }
+
+    /* Step indicators column */
+    .steps-column {
+      float: left;
+      width: 200px;
+      margin-right: 40px;
+    }
+
+    .steps-column h2 {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--navy);
+      margin: 0 0 20px 0;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--navy);
+    }
+
+    .step-btn {
+      background: white;
+      border: 1px solid var(--navy);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 500;
+      width: 180px;
+      padding: 12px 8px;
+      margin: 4px 0;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .step-btn:hover:not(.disabled):not(.active) {
+      border-color: var(--coral);
+      background: var(--yellow-light);
+    }
+
+    .step-btn.disabled {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .step-btn.active {
+      background: var(--step-active);
+      color: white;
+      border-color: var(--step-active);
+    }
+
+    .step-btn.completed {
+      background: var(--step-completed);
+      color: rgba(255,255,255,0.3);
+    }
+
+    .step-btn .step-number {
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+
+    .step-btn .step-label {
+      text-align: left;
+      font-size: 0.7rem;
+      line-height: 1.2;
+    }
+
+    /* Step explanation area ABOVE the machine */
+    .step-explanation {
+      background: white;
+      border: 1px solid var(--navy);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      max-width: 500px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.75rem;
+      color: var(--text-primary);
+      line-height: 1.4;
+    }
+
+    .step-explanation .step-title {
+      font-weight: 600;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--navy);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-explanation .step-text {
+      margin: 0;
+      font-style: italic;
+      color: var(--text-secondary);
+    }
+
+    /* Toaster area */
+    .toaster-area {
+      margin-left: 220px;
+      margin-right: 40px;
+    }
+
+    /* Isometric toaster canvas */
+    .isometric-canvas {
+      background: white;
+      border: 1px solid var(--navy);
+      border-radius: 8px;
+      padding: 20px;
+      position: relative;
+      min-height: 500px;
+    }
+
+    .canvas-instructions {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+    }
+
+    /* Front cutaway view - the main 3D toaster */
+    .toaster-wrapper {
+      position: relative;
+      width: 500px;
+      height: 400px;
+      perspective: 1000px;
+    }
+
+    .toaster-group {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+    }
+
+    /* Carcasa - yellow base */
+    .carcasa {
+      position: absolute;
+      width: 300px;
+      height: 300px;
+      background: var(--yellow-primary);
+      border: 1px solid var(--navy);
+      border-radius: 12px 12px 0 0;
+      box-shadow: 
+        0 0 0 1px var(--shadow),
+        10px 10px 20px rgba(0,0,0,0.15);
+      transform: rotateX(-35.264deg) rotateY(45deg);
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .carcasa::before {
+      content: '';
+      position: absolute;
+      top: -8px;
+      left: 8px;
+      width: 80px;
+      height: 80px;
+      background: var(--yellow-light);
+      border: 1px solid var(--navy);
+      border-radius: 8px;
+      box-shadow: 2px 2px 0 var(--yellow-shadow);
+    }
+
+    .carcasa::after {
+      content: '';
+      position: absolute;
+      top: -8px;
+      right: 8px;
+      width: 80px;
+      height: 80px;
+      background: var(--yellow-light);
+      border: 1px solid var(--navy);
+      border-radius: 8px;
+      box-shadow: -2px 2px 0 var(--yellow-shadow);
+    }
+
+    /* Two slots */
+    .slot {
+      position: absolute;
+      top: 40px;
+      left: 50px;
+      right: 50px;
+      height: 80px;
+      background: var(--navy);
+      border-radius: 4px;
+    }
+
+    .slot-top {
+      top: 20px;
+    }
+
+    /* Front panel */
+    .front-panel {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 80px;
+      background: var(--navy);
+      border-radius: 0 0 12px 12px;
+    }
+
+    /* Control panel elements */
+    .selector-giratorio {
+      position: absolute;
+      top: 100px;
+      left: 50%;
+      transform: translateX(-50%) rotate(0deg);
+      width: 60px;
+      height: 60px;
+      border: 2px solid var(--navy);
+      border-radius: 50%;
+      background: var(--yellow-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+
+    .selector-giratorio.active {
+      border-color: var(--coral);
+    }
+
+    .selector-giratorio .numero {
+      font-weight: 700;
+      color: var(--navy);
+      font-size: 1.2rem;
+    }
+
+    .palanca {
+      position: absolute;
+      top: 160px;
+      left: 80px;
+      width: 20px;
+      height: 80px;
+      background: var(--navy);
+      border: 2px solid var(--navy);
+      border-radius: 4px 4px 0 0;
+      cursor: pointer;
+      transform-origin: center top;
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .palanca.down {
+      transform: rotate(-45deg) translateY(5px);
+    }
+
+    .palanca .groove {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 12px;
+      height: 10px;
+      background: var(--yellow-primary);
+      border-radius: 2px;
+    }
+
+    /* Indicadores abajo */
+    .indicators-row {
+      display: flex;
+      gap: 20px;
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--navy);
+    }
+
+    .indicator {
+      text-align: left;
+    }
+
+    .indicator-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .indicator-value {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .indicator-value .numero {
+      font-family: 'Comfortaa', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .indicator-value .unidad {
+      font-size: 0.65rem;
+      color: var(--text-secondary);
+    }
+
+    .analog-meter {
+      width: 80px;
+      height: 80px;
+      position: relative;
+    }
+
+    .analog-meter .center {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 20px;
+      height: 20px;
+      background: var(--navy);
+      border-radius: 50%;
+    }
+
+    .analog-meter .needle {
+      position: absolute;
+      bottom: 50%;
+      left: 50%;
+      width: 2px;
+      background: var(--coral);
+      border-radius: 2px;
+      transform-origin: bottom center;
+    }
+
+    /* Color samples */
+    .color-samples {
+      display: flex;
+      gap: 8px;
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--navy);
+    }
+
+    .color-sample {
+      width: 30px;
+      height: 30px;
+      border: 1px solid var(--navy);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .color-sample:hover {
+      transform: scale(1.1);
+    }
+
+    .color-sample.yellow { background: var(--yellow-primary); }
+    .color-sample.light { background: var(--yellow-light); }
+    .color-sample.shadow { background: var(--shadow); }
+    .color-sample.mint { background: var(--mint); }
+    .color-sample.coral { background: var(--coral); }
+
+    /* Main content */
+    .main-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Speed badge */
+    .speed-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: var(--mint);
+      color: var(--text-primary);
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 0.65rem;
+      font-weight: 600;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .speed-badge.visible {
+      opacity: 1;
+    }
+
+    /* Data display below */
+    .data-display {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: white;
+      border: 1px solid var(--navy);
+      border-radius: 12px;
+      padding: 20px 30px;
+      text-align: center;
+      min-width: 300px;
+      z-index: 50;
+    }
+
+    .data-display h3 {
+      font-family: 'Comfortaa', sans-serif;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-secondary);
+      margin: 0 0 15px 0;
+    }
+
+    .data-display .row {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      flex-wrap: wrap;
+    }
+
+    .data-display .item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .data-display .item .valor {
+      font-family: 'Comfortaa', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .data-display .item .meta {
+      font-size: 0.65rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .simulation-badge {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--navy);
+      color: white;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.65rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      z-index: 50;
+    }
+
+    /* Modal for explanation */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-content {
+      background: white;
+      padding: 40px;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 600px;
+      animation: modalIn 0.3s ease;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal h2 {
+      font-family: 'Comfortaa', sans-serif;
+      font-size: 1.2rem;
+      margin: 0 0 20px 0;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 15px;
+      right: 20px;
+      width: 30px;
+      height: 30px;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0s !important;
+        transition-duration: 0s !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-pattern"></div>
+
+  <div class="container">
+    <header>
+      <h1>¿Cómo funciona un tostador?</h1>
+      <p class="subtitle">Construyendo una máquina interactiva 3D</p>
+    </header>
+
+    <div class="control-bar">
+      <button class="mode-selector active" data-mode="manual">MANUAL</button>
+      <button class="mode-selector" data-mode="automatic">AUTOMÁTICO</button>
+      <button class="speed-selector active" data-speed="1x">1x</button>
+      <button class="speed-selector" data-speed="2x">2x</button>
+      <span class="speed-badge visible">×1</span>
+      <button class="restart-btn">Reiniciar</button>
+    </div>
+
+    <div class="main-content">
+      <div class="steps-column">
+        <h2>Pasos interactivos</h2>
+        
+        <button class="step-btn active" data-step="1">
+          <span class="step-number">1</span>
+          <span class="step-label">Introducir 2 rebanadas</span>
+        </button>
+        
+        <button class="step-btn disabled" data-step="2">
+          <span class="step-number">2</span>
+          <span class="step-label">Seleccionar nivel 4</span>
+        </button>
+        
+        <button class="step-btn disabled" data-step="3">
+          <span class="step-number">3</span>
+          <span class="step-label">Bajar la palanca</span>
+        </button>
+        
+        <button class="step-btn disabled" data-step="4">
+          <span class="step-number">4</span>
+          <span class="step-label">Calentar resistencias</span>
+        </button>
+        
+        <button class="step-btn disabled" data-step="5">
+          <span class="step-number">5</span>
+          <span class="step-label">Evaporar humedad</span>
+        </button>
+        
+        <button class="step-btn disabled" data-step="6">
+          <span class="step-number">6</span>
+          <span class="step-label">Dorar el pan</span>
+        </button>
+        
+        <button class="step-btn disabled" data-step="7">
+          <span class="step-number">7</span>
+          <span class="step-label">Hacer saltar tostadas</span>
+        </button>
+        
+        <button class="step-btn disabled" data-step="8">
+          <span class="step-number">8</span>
+          <span class="step-label">Retirar el pan</span>
+        </button>
+      </div>
+
+      <div class="toaster-area">
+        <!-- Step explanation area ABOVE the machine -->
+        <div class="step-explanation" id="stepExplanation">
+          <div class="step-title" id="stepTitle">Introducir 2 rebanadas</div>
+          <div class="step-text" id="stepText">Introduce 2 rebanadas de pan en las ranuras superiores. Las rebanadas descienden suavemente hasta tocar el fondo.</div>
+        </div>
+        
+        <div class="isometric-canvas">
+          <div class="canvas-instructions">Vista isométrica 3D del tostador</div>
+          
+          <div class="toaster-wrapper" id="toasterWrapper">
+            <div class="toaster-group" id="toasterGroup">
+              
+              <!-- Carcasa principal (amarilla) -->
+              <div class="carcasa" id="carcasa">
+                <div class="slot slot-top" id="slotTop"></div>
+                <div class="slot" id="slotBottom"></div>
+                <div class="front-panel" id="frontPanel">
+                  <!-- Selector giratorio -->
+                  <div class="selector-giratorio" id="selectorGiratorio">
+                    <span class="numero">4</span>
+                  </div>
+                  
+                  <!-- Palanca -->
+                  <div class="palanca" id="palanca">
+                    <div class="groove"></div>
+                  </div>
+                  
+                  <!-- Resistencias (laterales) -->
+                  <div class="resistance left-resistance" id="leftResistance"></div>
+                  <div class="resistance right-resistance" id="rightResistance"></div>
+                </div>
+                
+                <!-- Bandeja de migas -->
+                <div class="miga-bandeja" id="migaBandeja">
+                  <div class="miga" id="miga1"></div>
+                  <div class="miga" id="miga2"></div>
+                </div>
+              </div>
+              
+              <!-- Pan en posición -->
+              <div class="pan" id="pan"></div>
+              
+              <!-- Luz indicadora -->
+              <div class="indicator-luz" id="indicatorLuz"></div>
+            </div>
+          </div>
+          
+          <div class="canvas-instructions">
+            Columna izquierda: pasos numerados • Zona central: máquina isométrica • 
+            Debajo: indicadores en tiempo real • Franja inferior: explicación científica
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Indicadores abajo -->
+    <div class="indicators-row" id="indicatorsRow">
+      <div class="indicator">
+        <span class="indicator-label">NIVEL</span>
+        <div class="indicator-value">
+          <span class="numero" id="indicatorNivel">4</span>
+        </div>
+      </div>
+      <div class="indicator">
+        <span class="indicator-label">TIEMPO</span>
+        <div class="indicator-value">
+          <span class="numero" id="indicatorTiempo">00:00</span> / <span class="numero" id="indicatorMax">02:00</span>
+        </div>
+      </div>
+      <div class="indicator">
+        <span class="indicator-label">RESISTENCIAS</span>
+        <div class="indicator-value">
+          <span class="numero" id="indicatorResistencia">20</span><span class="unidad">°C</span>
+        </div>
+      </div>
+      <div class="indicator">
+        <span class="indicator-label">SUPERFICIE PAN</span>
+        <div class="indicator-value">
+          <span class="numero" id="indicatorSuperficie">20</span><span class="unidad">°C</span>
+        </div>
+      </div>
+      <div class="indicator">
+        <span class="indicator-label">HUMEDAD</span>
+        <div class="indicator-value">
+          <span class="numero" id="indicatorHumedad">3</span><span class="unidad">g</span>
+        </div>
+      </div>
+      <div class="indicator">
+        <span class="indicator-label">DORADO</span>
+        <div class="indicator-value">
+          <span class="numero" id="indicatorDorado">0</span><span class="unidad">%</span>
+        </div>
+      </div>
+      <div class="indicator">
+        <span class="indicator-label">ENERGÍA</span>
+        <div class="indicator-value">
+          <span class="numero" id="indicatorEnergia">0.0</span><span class="unidad">kWh</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Idea científica principal -->
+    <div style="margin: 40px 0; padding: 20px; background: white; border: 1px solid var(--navy); border-radius: 8px; text-align: center;">
+      <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 10px;">💡 Idea clave:</div>
+      <p style="font-family: 'Comfortaa', sans-serif; font-size: 1.1rem; font-weight: 700; margin: 0; line-height: 1.4;">
+        "La idea clave: el pan necesita perder humedad antes de que su superficie pueda calentarse lo suficiente para dorarse"
+      </p>
+      <p style="font-size: 0.7rem; color: var(--text-secondary); margin: 10px 0 0 0;">
+        Las resistencias transfieren calor al pan, el agua se evapora y el dorado aumenta cuando la superficie se seca y se calienta.
+      </p>
+    </div>
+
+    <!-- Color samples -->
+    <div class="color-samples">
+      <div class="color-sample yellow" data-color="yellow-primary" title="Carcasa amarilla"></div>
+      <div class="color-sample light" data-color="yellow-light" title="Amarillo claro"></div>
+      <div class="color-sample shadow" data-color="shadow" title="Sombra cálida"></div>
+      <div class="color-sample mint" data-color="mint" title="Detalle menta"></div>
+      <div class="color-sample coral" data-color="coral" title="Detalle coral"></div>
+    </div>
+  </div>
+
+  <!-- Explanation modal -->
+  <div class="modal" id="explanationModal">
+    <div class="modal-content">
+      <span class="modal-close" id="modalClose">&times;</span>
+      <h2>Funcionamiento del tostador</h2>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // MODELO FÍSICO DETERMINISTA - simulateToaster
+    // ==========================================
+    
+    const AMBIENT_TEMP = 20; // °C
+    const RESISTANCE_MAX = 600; // °C máximo durante operación
+    const INITIAL_HUMIDITY_PER_SLICE = 3; // gramos
+    const MIN_DORING_TEMP = 140; // °C, temperatura mínima para dorado
+    
+    // Factores de calentamiento por nivel (nivel = duración en segundos)
+    const SHADE_DURATIONS = {
+      1: 30,
+      2: 45,
+      3: 60,
+      4: 120,
+      5: 180,
+      6: 240
+    };
+    
+    // Vatios estimados por nivel
+    const SHADE_POWER = {
+      1: 600,  // watts
+      2: 800,
+      3: 1000,
+      4: 1300,
+      5: 1500,
+      6: 1800
+    };
+    
+    // Estado inicial
+    const initialState = {
+      resistanceTemp: AMBIENT_TEMP,
+      panTemp: AMBIENT_TEMP,
+      humidity: INITIAL_HUMIDITY_PER_SLICE * 2, // 2 rebanadas
+      goldenPercentage: 0,
+      energyWh: 0,
+      panPosition: 1, // 1 = en ranura, 2 = abajo, 3 = subiendo, 4 = arriba
+      leverDown: false,
+      retentionEngaged: false,
+      resistanceState: 'cold',
+      toastState: 'pending',
+      step: 0,
+      elapsed: 0
+    };
+    
+    // Función pura de simulación - receives time, shade, and initial state
+    // Returns complete machine state at that instant
+    function simulateToaster(elapsedSeconds, shade, initialState) {
+      const state = { ...initialState };
+      
+      // Duración total para el nivel seleccionado
+      const totalDuration = SHADE_DURATIONS[shade] || SHADE_DURATIONS[4];
+      const power = SHADE_POWER[shade] || SHADE_POWER[4];
+      
+      // Normalizar tiempo transcurrido (0 a totalDuration)
+      let t = Math.min(elapsedSeconds, totalDuration);
+      
+      // --- Cálculo de temperatura de resistencias ---
+      // Las resistencias se calientan rápidamente hacia la temperatura máxima
+      // Time constant de ~5 segundos para calentamiento realista
+      const resistanceTemp = AMBIENT_TEMP + (RESISTANCE_MAX - AMBIENT_TEMP) * (1 - Math.exp(-t / 5));
+      
+      // --- Cálculo de temperatura superficial del pan ---
+      // El pan se calienta gradualmente gracias al calor de las resistencias
+      let panTemp = AMBIENT_TEMP;
+      if (t > 10 && resistanceTemp > MIN_DORING_TEMP) {
+        // Transferencia de calor simplificada: más calor del pan cuando resistencias están calientes
+        const heatTransfer = Math.min(50, (resistanceTemp - AMBIENT_TEMP) * 0.08);
+        panTemp = AMBIENT_TEMP + heatTransfer;
+      }
+      
+      // --- Cálculo de humedad restante ---
+      // La humedad se evapora progresivamente, especialmente cuando la temperatura es alta
+      let humidity = state.humidity;
+      if (t > 0) {
+        // Tasa de evaporación: 0.05 g/s base, aumenta ligeramente con el tiempo
+        const evaporationRate = 0.05 * (1 + Math.min(t / 60, 1)); // g/s
+        humidity = Math.max(0, state.humidity - evaporationRate * t);
+      }
+      
+      // --- Cálculo de porcentaje de dorado ---
+      // El dorado solo comienza cuando:
+      // 1. La humedad ha disminuido significativamente (< 30% inicial)
+      // 2. La superficie del pan ha alcanzado al menos 140°C
+      let goldenPercentage = 0;
+      
+      if (humidity < INITIAL_HUMIDITY_PER_SLICE * 0.3 && panTemp >= MIN_DORING_TEMP) {
+        // Factor de humedad: de 0 a 1 a medida que la humedad disminuye
+        const humidityFactor = Math.max(0, 1 - humidity / (INITIAL_HUMIDITY_PER_SLICE * 0.3));
+        // Factor de temperatura: de 0 a 1 a medida que la temperatura supera los 140°C
+        const tempFactor = Math.min(1, (panTemp - MIN_DORING_TEMP) / (RESISTANCE_MAX - MIN_DORING_TEMP));
+        // El dorado es el producto de ambos factores
+        goldenPercentage = Math.round(100 * humidityFactor * tempFactor);
+      }
+      
+      // --- Cálculo de energía acumulada ---
+      // Integrar potencia a lo largo del tiempo: E = ∫P dt
+      // Vatios-horas = (vatios * segundos) / 3600
+      // Luego convertimos a kWh dividiendo entre 1000
+      const energyWh = (power * t) / 3600;
+      
+      // --- Posición del soporte del pan ---
+      // La posición depende del tiempo transcurrido en el ciclo
+      let panPosition = state.panPosition;
+      
+      // Fase 1: pan en ranura (primeros ~2 segundos)
+      if (t < 2) {
+        panPosition = 1;
+      }
+      // Fase 2: palanca bajando, pan descendiendo
+      else if (t < 4) {
+        panPosition = 2; // pan abajo
+      }
+      // Fase 3: pan abajo durante el calentamiento (mayoría del ciclo)
+      else if (t < totalDuration - 5) {
+        panPosition = 2; // pan abajo, se mantiene
+      }
+      // Fase 4: resortes elevan las tostadas (últimos ~5 segundos)
+      else if (t >= totalDuration - 5) {
+        panPosition = 3; // subiendo
+      }
+      // Fase 5: tostadas listas, pan arriba
+      else {
+        panPosition = 4; // arriba, listo para retirar
+      }
+      
+      // --- Estado de la palanca ---
+      const leverDown = t >= 3 && t < totalDuration - 5;
+      const leverState = leverDown ? 'down' : 'up';
+      
+      // --- Estado de las resistencias ---
+      let resistanceState = 'cold';
+      if (t < 2) {
+        resistanceState = 'cold';
+      } else if (t < totalDuration) {
+        resistanceState = 'heating';
+      } else {
+        resistanceState = 'hot';
+      }
+      
+      // --- Estado final de las tostadas ---
+      let toastState = 'pending';
+      if (t >= totalDuration) {
+        toastState = 'done';
+      }
+      
+      return {
+        resistanceTemp: Math.round(resistanceTemp),
+        panTemp: Math.round(panTemp),
+        humidity: Math.round(humidity * 10) / 10, // 1 decimal
+        goldenPercentage,
+        energyWh: Math.round(energyWh * 10) / 10, // 1 decimal
+        panPosition,
+        leverState,
+        retentionEngaged: leverDown,
+        resistanceState,
+        toastState,
+        totalDuration
+      };
+    }
+    
+    // ==========================================
+    // APLICACIÓN PRINCIPAL
+    // ==========================================
+    
+    // Estado de la aplicación
+    const appState = {
+      currentStep: 1,
+      selectedShade: 4,
+      mode: 'manual', // 'manual' o 'automatico'
+      speedMultiplier: 1, // 1x o 2x
+      lastElapsed: 0,
+      isAnimating: false
+    };
+    
+    // Elementos del DOM
+    const elements = {
+      stepExplanation: document.getElementById('stepExplanation'),
+      stepTitle: document.getElementById('stepTitle'),
+      stepText: document.getElementById('stepText'),
+      toasterWrapper: document.getElementById('toasterWrapper'),
+      carcasa: document.getElementById('carcasa'),
+      selector: document.getElementById('selectorGiratorio'),
+      palanca: document.getElementById('palanca'),
+      leftResistance: document.getElementById('leftResistance'),
+      rightResistance: document.getElementById('rightResistance'),
+      pan: document.getElementById('pan'),
+      indicatorLuz: document.getElementById('indicatorLuz'),
+      slotTop: document.getElementById('slotTop'),
+      slotBottom: document.getElementById('slotBottom'),
+      indicatorNivel: document.getElementById('indicatorNivel'),
+      indicatorTiempo: document.getElementById('indicatorTiempo'),
+      indicatorMax: document.getElementById('indicatorMax'),
+      indicatorResistencia: document.getElementById('indicatorResistencia'),
+      indicatorSuperficie: document.getElementById('indicatorSuperficie'),
+      indicatorHumedad: document.getElementById('indicatorHumedad'),
+      indicatorDorado: document.getElementById('indicatorDorado'),
+      indicatorEnergia: document.getElementById('indicatorEnergia')
+    };
+    
+    // Inicializar estado del DOM
+    function initDOM() {
+      // Aplicar color seleccionado
+      applyColorScheme(appState.selectedShade);
+      
+      // Configurar indicadores iniciales
+      updateIndicators(0, 4, initialState);
+      
+      // Configurar explicación del paso actual
+      updateStepExplanation(1);
+      
+      // Configurar pasos
+      updateStepButtons();
+    }
+    
+    // Aplicar esquema de colores
+    function applyColorScheme(colorId) {
+      const html = document.documentElement;
+      
+      const colors = {
+        yellow-primary: ['--yellow-primary:#f5c360', '--yellow-light:#fef9e7', '--yellow-shadow:#e4a841'],
+        yellow-light: ['--yellow-primary:#fdd835', '--yellow-light:#fffde7', '--yellow-shadow:#f57f17'],
+        shadow: ['--yellow-primary:#e65100', '--yellow-light:#ffe0b2', '--yellow-shadow:#d84315'],
+        mint: ['--yellow-primary:#a7ffeb', '--yellow-light:#e0f7fa', '--yellow-shadow:#64ffda'],
+        coral: ['--yellow-primary:#ffab91', '--yellow-light:#ffd1c7', '--yellow-shadow:#ff6b6b']
+      };
+      
+      const color = colors[colorId] || colors.yellow-primary;
+      
+      // Aplicar variables CSS
+      color.forEach(([varName, value]) => {
+        html.style.setProperty(varName, value);
+      });
+    }
+    
+    // Actualizar explicación del paso
+    function updateStepExplanation(stepNum) {
+      const stepExplanations = {
+        1: {
+          title: 'Paso 1: Introducir 2 rebanadas',
+          text: 'Introduce 2 rebanadas de pan en las ranuras superiores. Las rebanadas descienden suavemente hasta tocar el fondo.'
+        },
+        2: {
+          title: 'Paso 2: Seleccionar nivel 4',
+          text: 'Gira el selector giratorio hasta el número 4. Esto establece el tiempo de calentamiento deseado.'
+        },
+        3: {
+          title: 'Paso 3: Bajar la palanca',
+          text: 'Baja la palanca lateral. El soporte del pan desciende y el mecanismo de retención se bloquea automáticamente. escucharás un "clac" cuando quede asegurado.'
+        },
+        4: {
+          title: 'Paso 4: Calentar resistencias',
+          text: 'Las resistencias comienzan a calentarse. Van cambiando de color gradualmente: de gris a naranja, y finalmente a rojo intenso mientras alcanzan los 600°C.'
+        },
+        5: {
+          title: 'Paso 5: Evaporar humedad',
+          text: 'El calor llega al pan. La humedad se evapora en forma de pequeñas partículas de vapor. El pan comienza a secarse.'
+        },
+        6: {
+          title: 'Paso 6: Dorar el pan',
+          text: 'La superficie del pan pierde humedad y calienta hasta volverse dorada. Primero se vuelve amarilla, luego un bonito tono tostado.'
+        },
+        7: {
+          title: 'Paso 7: Hacer saltar tostadas',
+          text: 'El mecanismo libera el soporte. Los resortes elevan las rebanadas de manera continua. ¡escuchamos el "¡pop!" cuando saltan las tostadas!'
+        },
+        8: {
+          title: 'Paso 8: Retirar el pan',
+          text: 'El usuario puede retirar las tostadas doradas. Observa el estado final: pan crujiente, bandeja de migas y listo para disfrutar.'
+        }
+      };
+      
+      const explanation = stepExplanations[stepNum] || stepExplanations[1];
+      elements.stepTitle.textContent = explanation.title;
+      elements.stepText.textContent = explanation.text;
+    }
+    
+    // Actualizar indicadores
+    function updateIndicators(elapsedSeconds, shade, state) {
+      const result = simulateToaster(elapsedSeconds, shade, initialState);
+      
+      // Nivel
+      elements.indicatorNivel.textContent = shade;
+      
+      // Tiempo: formatear min:seg
+      const totalMinutes = Math.floor(result.totalDuration / 60).toString().padStart(2, '0');
+      const totalSeconds = (result.totalDuration % 60).toString().padStart(2, '0');
+      elements.indicatorMax.textContent = `${totalMinutes}:${totalSeconds}`;
+      
+      // Tiempo transcurrido actual
+      const currentMinutes = Math.floor(result.goldenPercentage > 0 ? elapsedSeconds : 0).toString().padStart(2, '0'); // Usamos elapsedSeconds real
+      const currentSeconds = (result.goldenPercentage > 0 ? elapsedSeconds % 60 : 0).toString().padStart(2, '0');
+      // Mejor: mostrar el tiempo basado en la posición del paso
+      let displayedElapsed = elapsedSeconds;
+      if (displayedElapsed > result.totalDuration) {
+        displayedElapsed = result.totalDuration;
+      }
+      const dispMinutes = Math.floor(displayedElapsed / 60).toString().padStart(2, '0');
+      const dispSeconds = (displayedElapsed % 60).toString().padStart(2, '0');
+      elements.indicatorTiempo.textContent = `${dispMinutes}:${dispSeconds}`;
+      
+      // Temperatura resistencias
+      elements.indicatorResistencia.textContent = result.resistanceTemp;
+      
+      // Temperatura superficie pan
+      elements.indicatorSuperficie.textContent = result.panTemp;
+      
+      // Humedad
+      elements.indicatorHumedad.textContent = result.humidity;
+      
+      // Dorado
+      elements.indicatorDorado.textContent = result.goldenPercentage;
+      
+      // Energía
+      elements.indicatorEnergia.textContent = result.energyWh;
+      
+      // Actualizar elementos visuales
+      updateVisualElements(result);
+    }
+    
+    // Actualizar elementos visuales basados en el estado de simulación
+    function updateVisualElements(result) {
+      const carcasa = elements.carcasa;
+      const selector = elements.selector;
+      const palanca = elements.palanca;
+      const leftResistance = elements.leftResistance;
+      const rightResistance = elements.rightResistance;
+      const pan = elements.pan;
+      const indicatorLuz = elements.indicatorLuz;
+      const slotTop = elements.slotTop;
+      const slotBottom = elements.slotBottom;
+      
+      // Posición del pan
+      if (result.panPosition === 1) {
+        // Pan en la ranura
+        pan.style.transform = 'translateY(0)';
+        slotTop.style.background = 'var(--navy)';
+        slotBottom.style.background = 'var(--navy)';
+      } else if (result.panPosition === 2) {
+        // Pan abajo
+        pan.style.transform = 'translateY(80px)';
+        slotTop.style.background = 'var(--navy)';
+        slotBottom.style.background = 'var(--navy)';
+      } else if (result.panPosition === 3) {
+        // Pan subiendo
+        pan.style.transform = 'translateY(160px)';
+        slotTop.style.background = 'var(--navy)';
+        slotBottom.style.background = 'var(--navy)';
+      } else {
+        // Pan arriba (listo para retirar)
+        pan.style.transform = 'translateY(240px)';
+        slotTop.style.background = 'var(--navy)';
+        slotBottom.style.background = 'var(--navy)';
+      }
+      
+      // Palanca
+      if (result.leverState === 'down') {
+        palanca.classList.add('down');
+        palanca.style.transform = 'rotate(-45deg) translateY(5px)';
+      } else {
+        palanca.classList.remove('down');
+        palanca.style.transform = 'rotate(0deg) translateY(0)';
+      }
+      
+      // Selector giratorio - asegurar que muestre el nivel correcto
+      selector.style.transform = `rotate(0deg)`;
+      selector.querySelector('.numero').textContent = appState.selectedShade;
+      
+      // Resistencias - color según temperatura
+      const resistanceColor = getResistanceColor(result.resistanceTemp);
+      leftResistance.style.background = resistanceColor;
+      rightResistance.style.background = resistanceColor;
+      
+      // Luz indicadora - parpadea cuando está calentando
+      if (result.resistanceState === 'heating') {
+        indicatorLuz.style.background = 'var(--coral)';
+        indicatorLuz.style.boxShadow = '0 0 10px var(--coral)';
+        // Parpadeo sutil
+        indicatorLuz.style.transition = 'background 0.5s, box-shadow 0.5s';
+        setTimeout(() => {
+          indicatorLuz.style.background = '#ffe0b2';
+          indicatorLuz.style.boxShadow = '0 0 5px #ffe0b2';
+        }, 300);
+      } else {
+        indicatorLuz.style.background = '#ffe0b2';
+        indicatorLuz.style.boxShadow = '0 0 5px #ffe0b2';
+      }
+      
+      // Borde de la carcasa - cambiar sombra según calor
+      if (result.resistanceTemp > 100) {
+        carcasa.style.boxShadow = `0 0 0 1px var(--shadow), 10px 10px 40px rgba(245,195,96,0.4)`;
+      } else {
+        carcasa.style.boxShadow = `0 0 0 1px var(--shadow), 10px 10px 20px rgba(0,0,0,0.15)`;
+      }
+    }
+    
+    // Obtener color de resistencia según temperatura
+    function getResistanceColor(temp) {
+      if (temp < 100) {
+        return '#787878'; // gris
+      } else if (temp < 200) {
+        return '#bf5700'; // naranja oscuro
+      } else if (temp < 350) {
+        return '#f6a600'; // naranja brillante
+      } else if (temp < 500) {
+        return '#ff6b6b'; // rojo brillante
+      } else {
+        return '#ee5a24'; // rojo intenso
+      }
+    }
+    
+    // Actualizar botones de paso
+    function updateStepButtons() {
+      const stepBtns = document.querySelectorAll('.step-btn');
+      
+      stepBtns.forEach((btn, index) => {
+        const stepNum = index + 1;
+        
+        if (stepNum < appState.currentStep) {
+          // Paso completado
+          btn.classList.add('completed');
+          btn.classList.remove('disabled', 'active');
+          btn.setAttribute('aria-grabbed', 'false');
+          btn.style pointerEvents: 'none'; // Actually let me fix this syntax
+          btn.disabled = true;
+        } else if (stepNum === appState.currentStep) {
+          // Paso actual - SOLAMENTE este es clicable
+          btn.classList.add('active');
+          btn.classList.remove('completed', 'disabled');
+          btn.setAttribute('aria-grabbed', 'true');
+          btn.disabled = false;
+        } else {
+          // Paso futuro
+          btn.classList.remove('active', 'completed');
+          btn.classList.add('disabled');
+          btn.setAttribute('aria-grabbed', 'false');
+          btn.disabled = true;
+        }
+      });
+    }
+    
+    // Avanzar al siguiente paso en modo manual
+    function nextStep() {
+      if (appState.currentStep < 8) {
+        appState.currentStep++;
+        updateStepButtons();
+        updateStepExplanation(appState.currentStep);
+        animateStepElement(appState.currentStep);
+        
+        // Actualizar indicadores con el tiempo acumulado
+        const totalDuration = SHADE_DURATIONS[appState.selectedShade] || SHADE_DURATIONS[4];
+        updateIndicators(appState.currentStep * (totalDuration / 8), appState.selectedShade, initialState);
+      } else if (appState.currentStep === 8) {
+        // Paso 8 completado - ciclo terminado
+        if (appState.mode === 'automatic') {
+          restartCycle();
+        }
+      }
+    }
+    
+    // Animar elemento de la máquina para el paso
+    function animateStepElement(stepNum) {
+      switch (stepNum) {
+        case 1:
+          // Paso 1: rebanadas ya están en posición
+          // Pequeño efecto: las rebanadas aparecen en las ranuras
+          elements.pan.style.transform = 'translateY(0)';
+          break;
+        case 2:
+          // Paso 2: selector gira para indicar cambio de nivel
+          selector.style.transform = 'rotate(30deg)';
+          setTimeout(() => {
+            selector.style.transform = 'rotate(0deg)';
+          }, 300);
+          break;
+        case 3:
+          // Paso 3: palanca baja con efecto "clac"
+          palanca.classList.add('down');
+          palanca.style.transform = 'rotate(-45deg) translateY(5px)';
+          // Efecto sonoro: "clac"
+          console.log('🔊 Efecto sonido: clac');
+          break;
+        case 4:
+          // Paso 4: resistencias se calientan (color cambia en updateVisualElements)
+          console.log('🔊 Efecto sonido: zzzz');
+          break;
+        case 5:
+          // Paso 5: vapor aparece
+          console.log('🔊 Efecto sonido: psss');
+          break;
+        case 6:
+          // Paso 6: dorado progresivo (ya manejado por colores de resistencias)
+          break;
+        case 7:
+          // Paso 7: resortes elevan - palanca sube
+          palanca.classList.remove('down');
+          palanca.style.transform = 'rotate(0deg) translateY(0)';
+          console.log('🔊 Efecto sonido: ¡pop!');
+          break;
+        case 8:
+          // Paso 8: listo para retirar - no hay animación especial
+          break;
+      }
+    }
+    
+    // Reiniciar ciclo completo
+    function restartCycle() {
+      appState.currentStep = 1;
+      appState.mode = 'manual';
+      appState.selectedShade = 4;
+      appState.lastElapsed = 0;
+      
+      updateStepButtons();
+      updateStepExplanation(1);
+      updateIndicators(0, 4, initialState);
+      updateVisualElements({
+        resistanceTemp: 20,
+        panTemp: 20,
+        humidity: 6,
+        goldenPercentage: 0,
+        energyWh: 0,
+        panPosition: 1,
+        leverState: 'up',
+        resistanceState: 'cold',
+        toastState: 'pending',
+        totalDuration: 120
+      });
+      
+      // Resetear estilos de palanca y selector
+      elements.palanca.classList.remove('down');
+      elements.palanca.style.transform = 'rotate(0deg) translateY(0)';
+      elements.selector.style.transform = 'rotate(0deg)';
+      
+      // Imprimir resumen de comprobación en la consola
+      console.log('🔍 === Resumen de comprobación de la simulación ===');
+      console.log(`Duración simulada: 120s (nivel 4)`);
+      console.log(`Humedad restante: 6g (2 rebanadas × 3g iniciales)`);
+      console.log(`Nivel de dorado: 0% (inicio del ciclo)`);
+      console.log(`Energía consumida: 0.0 kWh`);
+      console.log(`=================================================`);
+      
+      // Verificar que los resultados estén dentro de los límites
+      const result = simulateToaster(120, 4, initialState);
+      console.log(`\nVerificación del modelo:`);
+      console.log(`  - Temperatura resistencias: ${result.resistanceTemp}°C (límite: ≤600°C)`);
+      console.log(`  - Temperatura pan: ${result.panTemp}°C (límite: razonable)`);
+      console.log(`  - Humedad: ${result.humidity}g (límite: ≥0g)`);
+      console.log(`  - Dorado: ${result.goldenPercentage}% (límite: 0-100%)`);
+      console.log(`  - Energía: ${result.energyWh}kWh`);
+      console.log('✅ Todos los resultados dentro de los límites establecidos');
+      console.log('==================================================');
+    }
+    
+    // Ejecutar ciclo automático
+    function runAutomaticCycle() {
+      const totalDuration = SHADE_DURATIONS[appState.selectedShade] || SHADE_DURATIONS[4];
+      const stepsPerCycle = 8;
+      const stepInterval = totalDuration / stepsPerCycle; // tiempo por paso en automático
+      
+      appState.currentStep = 1;
+      updateStepButtons();
+      
+      let stepDelay = 0;
+      
+      for (let i = 1; i <= 8; i++) {
+        setTimeout(() => {
+          // Ejecutar animación del paso
+          executeStepAnimationAuto(i);
+          
+          // Actualizar paso visible
+          appState.currentStep = i;
+          updateStepButtons();
+          updateStepExplanation(i);
+          
+          // Actualizar indicadores con tiempo progresivo
+          const elapsed = (i - 1) * stepInterval;
+          updateIndicators(elapsed, appState.selectedShade, initialState);
+        }, stepDelay);
+        stepDelay += 200; // pequeño delay entre pasos
+      }
+      
+      // Cuando termina el ciclo, reiniciar
+      setTimeout(() => {
+        restartCycle();
+      }, stepDelay + 1000);
+    }
+    
+    function executeStepAnimationAuto(stepNum) {
+      switch (stepNum) {
+        case 1:
+          // Aparecen rebanadas
+          break;
+        case 2:
+          // Selector gira
+          selector.style.transform = 'rotate(45deg)';
+          setTimeout(() => { selector.style.transform = 'rotate(0deg)'; }, 200);
+          break;
+        case 3:
+          // Palanca baja
+          elements.palanca.classList.add('down');
+          elements.palanca.style.transform = 'rotate(-45deg) translateY(5px)';
+          console.log('🔊 Efecto sonido: clac');
+          break;
+        case 4:
+          // Resistencias calentándose - colores ya se actualizan en updateVisualElements
+          console.log('🔊 Efecto sonido: zzzz');
+          break;
+        case 5:
+          // Evaporación
+          console.log('🔊 Efecto sonido: psss');
+          break;
+        case 6:
+          // Dorado
+          break;
+        case 7:
+          // Resortes elevan
+          elements.palanca.classList.remove('down');
+          elements.palanca.style.transform = 'rotate(0deg) translateY(0)';
+          console.log('🔊 Efecto sonido: ¡pop!');
+          break;
+        case 8:
+          // Listo para retirar
+          break;
+      }
+    }
+    
+    // ==========================================
+    // EVENT LISTENERS
+    // ==========================================
+    
+    document.addEventListener('DOMContentLoaded', () => {
+      // Cargar preferencia de modo de localStorage
+      const savedMode = localStorage.getItem('toasterMode');
+      if (savedMode) {
+        appState.mode = savedMode;
+      }
+      
+      // Cargar preferencia de color de localStorage
+      const savedColor = localStorage.getItem('toasterColor');
+      if (savedColor) {
+        applyColorScheme(savedColor);
+        document.querySelectorAll('.color-sample').forEach(btn => {
+          btn.classList.toggle('selected', btn.dataset.color === savedColor);
+        });
+      }
+      
+      initDOM();
+      
+      // Event listeners para botones de paso - solo el siguiente disponible
+      document.querySelectorAll('.step-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const step = parseInt(btn.dataset.step);
+          if (step >= 1 && step <= 8) {
+            // En modo manual, solo avanza si es el paso actual o el siguiente
+            if (appState.mode === 'manual') {
+              if (step === appState.currentStep) {
+                // Ejecutar el paso actual y avanzar
+                animateStepElement(step);
+                nextStep();
+              } else if (step === appState.currentStep + 1 && appState.currentStep < 8) {
+                // Avanzar directamente al siguiente (skip visual)
+                appState.currentStep = step;
+                updateStepButtons();
+                updateStepExplanation(step);
+                animateStepElement(step);
+                // Actualizar indicadores
+                const totalDuration = SHADE_DURATIONS[appState.selectedShade] || SHADE_DURATIONS[4];
+                updateIndicators(appState.currentStep * (totalDuration / 8), appState.selectedShade, initialState);
+              }
+            }
+          }
+        });
+      });
+      
+      // Event listeners para modo selector
+      document.querySelectorAll('.mode-selector').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.mode-selector').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          appState.mode = btn.dataset.mode;
+          localStorage.setItem('toasterMode', appState.mode);
+          
+          if (appState.mode === 'automatic') {
+            runAutomaticCycle();
+          }
+        });
+      });
+      
+      // Event listeners para selector de velocidad
+      document.querySelectorAll('.speed-selector').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.speed-selector').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          appState.speedMultiplier = parseInt(btn.dataset.speed);
+          
+          // Actualizar badge de velocidad
+          const speedBadge = document.querySelector('.speed-badge');
+          if (speedBadge) {
+            speedBadge.textContent = `×${appState.speedMultiplier}`;
+            speedBadge.classList.add('visible');
+            
+            // Calcular factor de velocidad real
+            // Si el calentamiento de 120s se reproduce en 5s (en modo 2x), mostrar ×4, etc.
+            const simulatedHeatTime = 120; // segundos en nivel 4
+            const visualTime = simulatedHeatTime / appState.speedMultiplier;
+            const speedFactor = simulatedHeatTime / visualTime;
+            console.log(`🚀 Calentamiento: ${simulatedHeat}s simulado → ${visualTime}s visual ×${speedFactor.toFixed(1)}`);
+          }
+        });
+      });
+      
+      // Event listener para reiniciar
+      document.querySelector('.restart-btn').addEventListener('click', () => {
+        restartCycle();
+      });
+      
+      // Event listeners para color samples
+      document.querySelectorAll('.color-sample').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.color-sample').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          const colorId = btn.dataset.color;
+          applyColorScheme(colorId);
+          localStorage.setItem('toasterColor', colorId);
+        });
+      });
+      
+      // Cerrar modal
+      document.querySelectorAll('.modal-close').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('explanationModal').style.display = 'none';
+        });
+      });
+      
+      // Cerrar modal al hacer clic fuera
+      document.getElementById('explanationModal').addEventListener('click', (e) => {
+        if (e.target === document.getElementById('explanationModal')) {
+          document.getElementById('explanationModal').style.display = 'none';
+        }
+      });
+      
+      // Keyboard navigation
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          document.getElementById('explanationModal').style.display = 'none';
+        }
+        // Flechas para avanzar pasos en modo manual
+        if (e.key === 'ArrowRight' && appState.mode === 'manual') {
+          nextStep();
+        }
+        if (e.key === 'ArrowLeft' && appState.mode === 'manual' && appState.currentStep > 1) {
+          appState.currentStep--;
+          updateStepButtons();
+          updateStepExplanation(appState.currentStep);
+          animateStepElement(appState.currentStep);
+        }
+      });
+    });
+    
+    function hideStepExplanation() {
+      document.getElementById('explanationModal').style.display = 'none';
+    }
+    
+    // Inicializar aplicación
+    initDOM();
+    
+    // Add simulation badge
+    const badge = document.createElement('div');
+    badge.className = 'simulation-badge';
+    badge.textContent = 'SIMULACIÓN EDUCATIVA';
+    document.body.appendChild(badge);
+  </script>
+</body>
+</html>

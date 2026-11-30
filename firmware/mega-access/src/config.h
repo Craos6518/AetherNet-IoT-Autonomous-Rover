@@ -72,7 +72,9 @@ static const int SERVO_UNLOCKED = 90;  // 90° = cerrojo abierto — puerta desb
 // Usamos Serial2 porque Serial es debug USB y Serial1/3 libres para futuro.
 // 38400 no 115200: a 115200 el divisor 1k/2k (5V MEGA -> 3.3V ESP32) distorsiona.
 // 38400 es más tolerante a flancos lentos. Ver gateway-esp32.ino:65 mismo baud.
-// Cruzado: MEGA TX17 -> ESP32 RX16, MEGA RX16 <- ESP32 TX17 + GND común obligatorio.
+// Cruzado (Serial2 del MEGA 2560 = RX2 en D17, TX2 en D16):
+// MEGA TX2 (D16) -> divisor 1k/2k -> ESP32 RX16 (GPIO16), MEGA RX2 (D17) <- ESP32 TX17 (GPIO17).
+// + GND común obligatorio. El divisor SIEMPRE del lado MEGA->ESP32 (5V -> 3.3V).
 #define GATEWAY_SERIAL Serial2 // Alias para legibilidad — como const gatewaySerial = Serial2 en JS
 #define GATEWAY_BAUD 38400     // Baudrate — ambos lados idénticos o hay framing errors
 

@@ -20,13 +20,18 @@ package com.aethernet.aethercontrol.data.mqtt
 
 import android.content.Context // para MqttManager(context) — necesita Context para nada, pero lo pide Paho (ver ServiceLocator:113)
 import java.util.UUID // para id aethernet-app-xxxxxxxx (como gateway-esp32.ino:41 gateway-esp32)
+import kotlinx.coroutines.CoroutineScope // scope del manager — para el keep-alive de telemetría
 import kotlinx.coroutines.Dispatchers // IO dispatcher — como worker thread en Node
+import kotlinx.coroutines.Job // handle del keep-alive — como setInterval id en JS
+import kotlinx.coroutines.SupervisorJob // scope independiente por hijo (un fallo no mata siblings)
 import kotlinx.coroutines.flow.MutableSharedFlow // SharedFlow — como EventEmitter en Node pero con buffer
 import kotlinx.coroutines.flow.MutableStateFlow // StateFlow — como useState en React pero reactivo (StateFlow)
 import kotlinx.coroutines.flow.SharedFlow // tipo público SharedFlow — como Observable en RxJS
 import kotlinx.coroutines.flow.StateFlow // tipo público StateFlow
 import kotlinx.coroutines.flow.asSharedFlow // expone como read-only (como .asObservable() en RxJS)
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive // isActive del coroutine — como signal.aborted
+import kotlinx.coroutines.launch // launch — dispara el keep-alive
 import kotlinx.coroutines.withContext // withContext(Dispatchers.IO) — como await en worker thread (no bloquea UI)
 import kotlinx.coroutines.delay // delay — suspend no bloqueante (como await sleep en JS)
 import kotlinx.serialization.json.Json // JSON lenient — como JSON.parse con try/catch en JS
@@ -55,6 +60,17 @@ import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence // persistencia 
 class MqttManager(private val appContext: Context) {
 
     private var client: MqttClient? = null // cliente Paho — nullable hasta connect() (como mqtt client en JS null hasta connect)
+
+    // Scope del manager para tareas en background (keep-alive telemetría). SupervisorJob:
+    // un fallo del keep-alive no cancela nada más. Se cancela implícito con el proceso.
+    private val managerScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var telemetryKeepAliveJob: Job? = null
+
+    // Último comando rover publicado — el keep-alive LO REPITE (no envía 0,0,0):
+    // así no pisa el modo actual (si AUTO puso mode=2, repite mode=2 — sin flapping).
+    @Volatile private var lastCmdLeft = 0
+    @Volatile private var lastCmdRight = 0
+    @Volatile private var lastCmdMode = 0
 
     // StateFlow para UI — como useState<MqttConnectionState> en React pero reactivo (DashboardScreen:74 collectAsStateWithLifecycle)
     private val _connectionState = MutableStateFlow<MqttConnectionState>(MqttConnectionState.Disconnected)
@@ -128,6 +144,8 @@ class MqttManager(private val appContext: Context) {
                 override fun connectComplete(reconnect: Boolean, serverURI: String?) {
                     try { topics.forEach { t -> subscribe(t, 0) } } catch (_: Exception) {}
                     _connectionState.value = MqttConnectionState.Connected(brokerUri)
+                    // Sesión activa = rover "en uso": arranca keep-alive de telemetría
+                    startTelemetryKeepAlive()
                 }
 
                 override fun messageArrived(topic: String, message: MqttMessage) {
@@ -136,6 +154,7 @@ class MqttManager(private val appContext: Context) {
 
                 override fun connectionLost(cause: Throwable?) {
                     _connectionState.value = MqttConnectionState.Error(cause?.message ?: "lost")
+                    stopTelemetryKeepAlive() // sin sesión no hay "uso" — el rover cae a fail-safe solo
                     // No auto-reconecta aquí; DashboardViewModel maneja reconexión explícita con backoff
                 }
 
@@ -249,6 +268,10 @@ class MqttManager(private val appContext: Context) {
                 val payload = """{"left_pwm":$leftPwm,"right_pwm":$rightPwm,"mode":$mode}"""
                 val msg = MqttMessage(payload.toByteArray()).apply { qos = 0; isRetained = false }
                 c.publish("aethernet/rover/command", msg)
+                // Guarda para el keep-alive: repite lo último (no 0,0,0 — no pisa AUTO)
+                lastCmdLeft = leftPwm
+                lastCmdRight = rightPwm
+                lastCmdMode = mode
                 com.aethernet.aethercontrol.util.Result.Success(Unit)
             } catch (e: Exception) {
                 com.aethernet.aethercontrol.util.Result.Error(e.message ?: "publish fail", e)
@@ -256,6 +279,7 @@ class MqttManager(private val appContext: Context) {
         }
 
     fun disconnect() {
+        stopTelemetryKeepAlive() // fin de sesión — rover cae a fail-safe (2s) y deja de transmitir
         // Cierra cliente Paho — como `client.end()` en MQTT.js
         try {
             client?.disconnect() // disconnect — como `client.end()` en MQTT.js
@@ -263,5 +287,45 @@ class MqttManager(private val appContext: Context) {
         } catch (_: Exception) {}
         client = null
         _connectionState.value = MqttConnectionState.Disconnected // UI "MQTT - Desconectado" — DashboardViewModel volverá a polling
+    }
+
+    /**
+     * RF-3.x — Keep-alive de telemetría del Rover (1Hz).
+     *
+     * El rover SOLO transmite sensores vía ACK del gateway (rover-uno.ino
+     * updateAckPayload: piggyback, sin TX activo) y el gateway solo escribe RF
+     * cuando llega un comando MQTT. Sin tráfico, cero telemetría.
+     *
+     * Solución: mientras la sesión MQTT esté activa ("rover en uso"), repite el
+     * ÚLTIMO comando cada 1s. Cada write del gateway dispara un ACK con
+     * sensores frescos → aethernet/rover/telemetry → Dashboard/Joystick en vivo.
+     *
+     * - Repite el último comando (no {0,0,0}): no pisa el modo actual (AUTO
+     *   {0,0,2} se mantiene — coincide con el keep-alive del JoystickViewModel).
+     * - "Solo cuando está en uso": arranca en connectComplete, para en
+     *   connectionLost/disconnect. App cerrada → sin RF → fail-safe del rover
+     *   (2s) detiene motores → rover deja de transmitir.
+     */
+    private fun startTelemetryKeepAlive(intervalMs: Long = 1000L) {
+        if (telemetryKeepAliveJob?.isActive == true) return // ya corriendo — no duplica
+        telemetryKeepAliveJob = managerScope.launch {
+            while (isActive) {
+                delay(intervalMs)
+                val c = client
+                if (c == null || !c.isConnected) continue // sin sesión — no publica
+                try {
+                    val payload = """{"left_pwm":$lastCmdLeft,"right_pwm":$lastCmdRight,"mode":$lastCmdMode}"""
+                    val msg = MqttMessage(payload.toByteArray()).apply { qos = 0; isRetained = false }
+                    c.publish("aethernet/rover/command", msg)
+                } catch (_: Exception) {
+                    // publish fallido — reintenta en el próximo tick (1s)
+                }
+            }
+        }
+    }
+
+    private fun stopTelemetryKeepAlive() {
+        telemetryKeepAliveJob?.cancel()
+        telemetryKeepAliveJob = null
     }
 }

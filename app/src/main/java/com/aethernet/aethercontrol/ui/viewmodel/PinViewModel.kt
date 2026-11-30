@@ -51,11 +51,21 @@ class PinViewModel(
     private var accessJob: Job? = null // job colecta accessEventFlow — como `socket.on('access', handler)` handle
     private var windowStartMs: Long = 0L // inicio ventana throttle 60s — como `windowStart` en rate limiter Express
     private var cooldownJob: Job? = null // job auto-limpia lastMessage tras 3s — como `setTimeout(() => clearMessage(), 3000)` en JS
+    private var confirmTimeoutJob: Job? = null // job timeout confirma PIN — limpia "Enviando..." si no llega confirmación
 
     init {
-        // Observa confirmación del Gateway/MEGA — como `socket.on('access/event', (ev) => setLastResult(ev.success))` en JS
+        refreshAccessHistory() // mockup "Historial Reciente" — GET /api/access-events limit 5 al crear
+        // Observa confirmación del Gateway/MEGA — usa StateFlow con replay del repositorio para no perder eventos
+        // al navegar entre pantallas (a diferencia de SharedFlow sin replay).
         accessJob = viewModelScope.launch {
-            repo.accessEventFlow.collect { ev -> // SharedFlow — push del Gateway tras processPinAttempt (keypad_control.cpp:67)
+            repo.lastAccessEvent.collect { ev -> // StateFlow con replay — obtiene último evento inmediatamente al suscribirse
+                if (ev == null) return@collect // sin eventos aún
+                refreshAccessHistory() // la lista del mockup se refresca al confirmar un intento real
+                // FIX "acceso denegado" falso: solo interpretar el evento como respuesta del PIN
+                // si estamos esperando confirmación (isLoading=true tras sendPin). El replay del
+                // StateFlow entrega eventos VIEJOS del keypad físico (success=false) al entrar a la
+                // pantalla — esos NO son respuesta de la app y no deben pintar "✕ Denegado".
+                if (!_pinState.value.isLoading) return@collect
                 _pinState.update {
                     it.copy(
                         lastResultSuccess = ev.success, // true/false — como `ev.success` en JS (viene de MEGA success)
@@ -68,8 +78,24 @@ class PinViewModel(
                 cooldownJob?.cancel()
                 cooldownJob = viewModelScope.launch {
                     delay(3000) // 3s — como `await sleep(3000)` en JS
-                    _pinState.update { s -> if (s.lastMessage != null) s.copy(lastMessage = null, lastResultSuccess = null) else s }
+                    _pinState.update { s -> if (s.lastMessage != null) s.copy(lastMessage = null, lastResultSuccess = null, isLoading = false) else s }
                 }
+                // cancelar timeout de confirmación ya que llegó respuesta
+                confirmTimeoutJob?.cancel()
+                confirmTimeoutJob = null
+            }
+        }
+    }
+
+    /**
+     * Mockup "Historial Reciente" — GET /api/access-events?limit=5 (backend).
+     * Si el backend está caído la lista queda vacía — no bloquea el flujo PIN.
+     */
+    fun refreshAccessHistory() {
+        viewModelScope.launch {
+            when (val r = repo.getAccessEvents(limit = 5)) {
+                is Result.Success -> _pinState.update { it.copy(history = r.data) }
+                else -> {} // silencioso: historial es cosmético, el PIN no depende de él
             }
         }
     }
@@ -140,12 +166,25 @@ class PinViewModel(
                 is Result.Success -> {
                     _pinState.update {
                         it.copy(
-                            isLoading = false,
+                            isLoading = true, // sigue loading hasta que llegue confirmación del MEGA
                             pinInput = "", // limpia input tras envío — como `inputBuffer = ""` en C tras processPinAttempt
                             isValid = false,
                             attemptsInWindow = it.attemptsInWindow + 1, // incrementa contador throttle
                             lastMessage = "Enviado, esperando confirmación…" // feedback — espera accessEventFlow push del MEGA
                         )
+                    }
+                    // Timeout: si no llega confirmación en 10s, dar feedback honesto
+                    confirmTimeoutJob?.cancel()
+                    confirmTimeoutJob = viewModelScope.launch {
+                        delay(10_000) // 10s timeout
+                        _pinState.update { s ->
+                            if (s.lastMessage == "Enviado, esperando confirmación…") {
+                                s.copy(
+                                    lastMessage = "⚠ Sin confirmación del cerrojo — verifica la puerta físicamente",
+                                    isLoading = false
+                                )
+                            } else s
+                        }
                     }
                     // confirmación real llega vía accessEventFlow colectado en init (ver MqttManager:138 access/event)
                 }
@@ -167,6 +206,7 @@ class PinViewModel(
     override fun onCleared() {
         accessJob?.cancel() // cancela colecta access — como `socket.off('access')` en JS cleanup
         cooldownJob?.cancel() // cancela auto-limpia — como `clearTimeout(id)` en JS
+        confirmTimeoutJob?.cancel() // cancela timeout de confirmación
         super.onCleared() // super — como `useEffect return () => cleanup` en React
     }
 }
