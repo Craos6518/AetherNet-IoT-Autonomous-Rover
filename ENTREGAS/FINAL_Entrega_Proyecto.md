@@ -17,7 +17,7 @@
 | Diapositivas | PowerPoint (`ENTREGAS/presentacion_final.pptx`) |
 | t-Student (t, p, gl) | ⏳ Pendiente — resultados exactos no disponibles; solo validación externa en datasets |
 | Video (YouTube no listado / Drive) | ⏳ Pendiente — no existe aún |
-| Manuales (docs/) | ⏳ Pendientes — `manual-usuario.md` y `manual-tecnico.md` no existen en `docs/` |
+| Manuales (docs/) | ✅ Creados — `docs/manual-usuario.md` y `docs/manual-tecnico.md` |
 
 ## 1. Título del Proyecto
 
@@ -401,7 +401,7 @@ El sistema debe estar **finalizado y operativo** en el entorno de presentación 
 - EMA en firmware: α=0.2 aplicado en rover-uno.ino, integrado con bench estadístico
 - t-Student RF vs Wi-Fi: ⏳ PENDIENTE — resultados exactos (t, p, gl) no disponibles; solo validación externa en datasets (36.5k filas). Falta capturar latencias reales RF vs Wi-Fi (EST-09)
 - E2E final: pendiente — integración completa todos los flujos con hardware físico
-- Manuales y documentación: pending — manual usuario y técnico en fase final
+- Manuales y documentación: ✅ Creados — `docs/manual-usuario.md` y `docs/manual-tecnico.md`
 - Tag de release y sustentación: pending
 
 **Cierre académico:** Los cortes 1-3 están cerrados con evidencia completa en sprints.md, Projects 14 y CI. El corte 4 corresponde al Sprint 4 que sigue abierto a la fecha de entrega. El proyecto reporta avance académico, no cierre del proyecto.
@@ -426,8 +426,8 @@ El sistema debe estar **finalizado y operativo** en el entorno de presentación 
 | 5 | Firmware — Rover UNO | firmware/rover-uno/ (L298N, HC-SR04/TCRT5000, nRF24L01, EMA) | RF-3.1..3.3, HU-04 | Tracción + evasión + failsafe 500 ms + EMA α=0.2 |
 | 6 | Estadística — Notebooks canónicos | notebooks/EMA_Estadistica.ipynb (canónico) + stats/notebooks/ espejo + stats/ema_filter.py | RNF-2.1/2.2, HU-03 | Bench 36.5k externas + 531 propias + barrido α 100× + >85% + t-Student |
 | 7 | Automatización — Bot Telegram | automation/ (flujos JSON) + BotFather token en .env.example | RF-4.1, HU-02 | Mensaje Telegram <2 s tras SECURITY: + LED rojo |
-| 8 | Manual de usuario | ⏳ PENDIENTE — no existe en docs/ | — | PDF con capturas Dashboard/PIN/Joystick |
-| 9 | Manual técnico | ⏳ PENDIENTE — no existe en docs/ | — | PDF Capas, protocolos, pines, topics MQTT aethernet/# |
+| 8 | Manual de usuario | ✅ Creado — `docs/manual-usuario.md` | — | PDF con capturas Dashboard/PIN/Joystick |
+| 9 | Manual técnico | ✅ Creado — `docs/manual-tecnico.md` | — | PDF Capas, protocolos, pines, topics MQTT aethernet/# |
 | 10 | Informe final + anexos | docs/informe-final.md + este documento + fritzing/ + capturas | PM-01, EST-07 | PDF con resultados tStudent y KPIs |
 | 11 | Gestión — evidencias | backlog.md, sprints.md, gantt.md, risk-register.md, tablero-scrum.md | PM-02..06 | Projects 14 + Gantt Mermaid + risks 14 filas |
 | 12 | CI/CD + Reproducibilidad | .github/workflows/ci.yml + backend/.env.example + firmware/**/secrets.h.example | RNF-1.2 | arduino-cli + ruff/mypy/pytest verde en cada push |
